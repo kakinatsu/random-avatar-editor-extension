@@ -1,0 +1,78 @@
+name: Pages
+
+# VPMリポジトリの index.json と「VCC に追加」ボタンのページを作り、GitHub Pagesへ公開する。
+# PRでは作れることだけを確かめ、公開しない。
+on:
+  workflow_call: # ツールのリリース後に release.yml から呼ばれる
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - .github/workflows/pages.yml
+  pull_request:
+    paths:
+      - site/**
+      - .github/workflows/pages.yml
+  schedule:
+    - cron: "17 19 * * *" # 毎日4:17（日本時間）。依存パッケージの新しい版を載せる
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 実行中にPRがマージされると github.ref が main に変わるため、PRかどうかはイベント名でも見分ける
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.event.number || github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    env:
+      HUGO_VERSION: 0.162.1
+    steps:
+      - uses: actions/checkout@v7
+
+      # 個人製のv0.1.0なので、アクションと実行ファイルの両方の版を固定する
+      - uses: kb10uy/vpmrepo-neobuilder@5d7b9ad156932a5d315d551dc6ba34d1161a1c62 # v0.1.0
+        with:
+          version: 0.1.0
+          source: site/source.toml
+          index: site/static/index.json
+          data: site/data/listing.json
+
+      # Hugoが site-template を取り込むのに使う
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Install Hugo
+        run: |
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/hugo.deb" \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
+          sudo dpkg -i "$RUNNER_TEMP/hugo.deb"
+
+      - name: Build the site
+        run: hugo --panicOnWarning
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/public
+
+  # アップロード直後は成果物が見つからないことがあるため、公式の構成どおり別ジョブで公開する
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

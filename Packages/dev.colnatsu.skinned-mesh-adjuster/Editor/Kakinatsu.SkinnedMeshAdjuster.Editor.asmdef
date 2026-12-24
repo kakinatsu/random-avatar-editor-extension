@@ -1,0 +1,9 @@
+{
+  "name": "Kakinatsu.SkinnedMeshAdjuster.Editor",
+  "rootNamespace": "Kakinatsu.SkinnedMeshAdjuster.Editor",
+  "references": ["Kakinatsu.SkinnedMeshAdjuster.Runtime", "nadena.dev.ndmf", "Unity.Collections"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["System.Collections.Immutable.dll", "VRCSDKBase.dll", "VRCSDK3A.dll"],
+  "autoReferenced": true
+}

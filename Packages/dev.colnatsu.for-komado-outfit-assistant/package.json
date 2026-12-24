@@ -1,0 +1,20 @@
+{
+  "name": "dev.colnatsu.for-komado-outfit-assistant",
+  "displayName": "for こまど お着替えアシスト",
+  "version": "0.21.0",
+  "unity": "2022.3",
+  "description": "衣装のスケール変換、影・輪郭線の調整、MA Blendshape Syncの自動同期、お着替えメニューの生成などをまとめて設定できます。",
+  "author": {
+    "name": "こるこると"
+  },
+  "license": "SEE LICENSE IN LICENSE.md",
+  "licensesUrl": "https://github.com/kakinatsu/random-avatar-editor-extension/blob/main/LICENSE.md",
+  "vpmDependencies": {
+    "nadena.dev.modular-avatar": ">=1.13.1 <2.0.0-a",
+    "nadena.dev.ndmf": ">=1.11.0 <2.0.0-a"
+  },
+  "legacyPackages": [
+    "jp.colcolcolcol.for-komado-outfit-assistant",
+    "dev.kakinatsu.random-editor-extension-for-avatar"
+  ]
+}

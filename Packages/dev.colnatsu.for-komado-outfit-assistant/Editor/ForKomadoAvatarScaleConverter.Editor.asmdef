@@ -1,0 +1,27 @@
+{
+  "name": "ForKomadoAvatarScaleConverter.Editor",
+  "rootNamespace": "ForKomadoTools.AvatarScale.Editor",
+  "references": [
+    "ForKomadoAvatarScaleConverter.Runtime",
+    "nadena.dev.ndmf",
+    "nadena.dev.ndmf.runtime",
+    "nadena.dev.modular-avatar.core"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "nadena.dev.ndmf",
+      "expression": "[1.13.1,2.0.0)",
+      "define": "FOR_KOMADO_NDMF_WITHDATA_COMPARER"
+    }
+  ],
+  "noEngineReferences": false
+}

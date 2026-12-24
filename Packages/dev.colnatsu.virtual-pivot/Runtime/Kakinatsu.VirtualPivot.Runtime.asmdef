@@ -1,0 +1,10 @@
+{
+  "name": "Kakinatsu.VirtualPivot.Runtime",
+  "rootNamespace": "Kakinatsu.VirtualPivot",
+  "references": [],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "VRCSDKBase.dll"
+  ],
+  "autoReferenced": true
+}

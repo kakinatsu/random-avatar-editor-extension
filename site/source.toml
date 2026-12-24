@@ -1,0 +1,57 @@
+# VPMリポジトリ（index.json）と公開ページに載せるパッケージの設定。
+# 書式: https://github.com/kb10uy/vpmrepo-neobuilder/blob/v0.1.0/docs/design.md
+
+# id と url を変えると、登録済みの利用者に更新が届かなくなる。
+[listing]
+id     = "io.github.kakinatsu.random-avatar-editor-extension"
+name   = "アバター改変ツール詰め合わせ"
+url    = "https://kakinatsu.github.io/random-avatar-editor-extension/index.json"
+author = "柿栖なつ・こるこると"
+
+[defaults]
+project-type = "avatar"
+
+[[group]]
+id   = "tools"
+name = "収録ツール"
+
+[[group]]
+id          = "dependencies"
+name        = "依存パッケージ"
+description = "収録ツールの動作に必要な、ほかの作者のパッケージです。各作者が公開しているファイルをそのまま案内しています。"
+
+# ここに書いたIDだけが載る。ツールを追加したら、ここにも足す。
+[[github]]
+repo       = "kakinatsu/random-avatar-editor-extension"
+prerelease = "index-only" # アルファ版とベータ版は index.json だけに載せ、ページには正式版だけを出す
+packages   = [
+  "dev.colnatsu.animation-clip-reference-swapper",
+  "dev.colnatsu.folder-name-resolver",
+  "dev.colnatsu.for-komado-outfit-assistant",
+  "dev.colnatsu.ma-floor-adjuster-auto",
+  "dev.colnatsu.skinned-mesh-adjuster",
+  "dev.colnatsu.virtual-pivot",
+]
+
+# 依存パッケージの versions は、収録ツールの vpmDependencies を満たす範囲にする。
+[[github]]
+repo       = "bdunderscore/modular-avatar"
+packages   = ["nadena.dev.modular-avatar"]
+group      = "dependencies"
+versions   = ">=1.13.1, <2.0.0"
+prerelease = "hidden"
+
+[[github]]
+repo       = "bdunderscore/ndmf"
+packages   = ["nadena.dev.ndmf"]
+group      = "dependencies"
+versions   = ">=1.11.0, <2.0.0"
+prerelease = "hidden"
+
+[[github]]
+repo       = "Narazaka/FloorAdjuster"
+packages   = ["net.narazaka.vrchat.floor-adjuster"]
+asset      = "net.narazaka.vrchat.floor-adjuster-*[0-9].zip" # 同じリリースにある -novcc と -installer を除く
+group      = "dependencies"
+versions   = ">=1.1.2, <2.0.0"
+prerelease = "hidden"

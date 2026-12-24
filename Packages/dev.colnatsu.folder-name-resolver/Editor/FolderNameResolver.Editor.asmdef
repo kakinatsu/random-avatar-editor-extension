@@ -1,0 +1,6 @@
+{
+  "name": "FolderNameResolver.Editor",
+  "rootNamespace": "FolderNameResolver",
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

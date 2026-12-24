@@ -1,0 +1,8 @@
+{
+  "name": "Kakinatsu.SkinnedMeshAdjuster.Runtime",
+  "rootNamespace": "Kakinatsu.SkinnedMeshAdjuster",
+  "references": [],
+  "overrideReferences": true,
+  "precompiledReferences": ["VRCSDKBase.dll"],
+  "autoReferenced": true
+}

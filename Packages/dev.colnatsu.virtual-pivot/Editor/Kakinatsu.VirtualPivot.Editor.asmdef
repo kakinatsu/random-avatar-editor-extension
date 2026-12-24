@@ -1,0 +1,11 @@
+{
+  "name": "Kakinatsu.VirtualPivot.Editor",
+  "rootNamespace": "Kakinatsu.VirtualPivot.Editor",
+  "references": [
+    "Kakinatsu.VirtualPivot.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

@@ -1,0 +1,60 @@
+name: Check
+
+# PRで次の2つの検査を行う。
+# - GUID check: 利用者のアバターから設定が外れる変更（.meta の漏れ、GUIDの重複・変更）
+# - Code check: C#の構文エラー、保存済みの設定を読み込めなくなる変更、マージ後の公開で失敗する設定の誤り、文書のリンク切れなど。型の間違いは見つからない
+# マージに必須の検査なので、paths で対象を絞らない。絞ると、実行されなかったPRがマージできなくなる。
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: 本文に「GUID変更OK」や「保存データ変更OK」を書いたら検査し直す
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# concurrency は付けない。pushと本文の編集が重なると、最新の実行がキャンセルされ、マージできなくなることがある。
+
+jobs:
+  guid:
+    name: GUID check
+    runs-on: ubuntu-latest
+    steps:
+      # PRをマージした結果のコミットを取り出す。1つ目の親がマージ先
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # 本文は、起動時に渡されたものではなく、今のものを読む。実行が重なっても、古い本文で判定しない
+      - name: Check .meta files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PR_BODY=$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" --jq '.body // ""')
+          export PR_BODY
+          python3 scripts/check_guid.py HEAD^1
+
+  code:
+    name: Code check
+    runs-on: ubuntu-latest
+    steps:
+      # 保存される設定をマージ先と比べるので、GUID check と同じように取り出し、今の本文を読む
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check C#
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PR_BODY=$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}" --jq '.body // ""')
+          export PR_BODY
+          dotnet run --project scripts/check_csharp -- Packages HEAD^1
+
+      # 公開時と同じ手順でZIPを作り、版・CHANGELOG・ライセンス・掲載設定の誤りを先に見つける。公開はしない
+      - name: Build release packages
+        if: ${{ !cancelled() }}
+        run: python3 scripts/build_release.py "$RUNNER_TEMP/dist"
+
+      - name: Check links in documents
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_links.py

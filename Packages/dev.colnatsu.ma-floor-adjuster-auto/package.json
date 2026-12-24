@@ -1,0 +1,26 @@
+{
+  "name": "dev.colnatsu.ma-floor-adjuster-auto",
+  "displayName": "MA Floor Adjuster Auto",
+  "version": "1.1.0",
+  "unity": "2022.3",
+  "description": "複数アバターの最下部メッシュから床位置を自動設定します。",
+  "author": {
+    "name": "こるこると"
+  },
+  "license": "SEE LICENSE IN LICENSE.md",
+  "licensesUrl": "https://github.com/kakinatsu/random-avatar-editor-extension/blob/main/LICENSE.md",
+  "vpmDependencies": {
+    "com.vrchat.avatars": ">=3.10.3 <4.0.0-a",
+    "nadena.dev.modular-avatar": ">=1.17.1 <2.0.0-a"
+  },
+  "legacyPackages": [
+    "com.colcolcolcol.ma-floor-adjuster-auto",
+    "dev.kakinatsu.random-editor-extension-for-avatar"
+  ],
+  "legacyFiles": {
+    "Assets/COLCOLCOLCOL/MA Floor Adjuster Auto/AutoMAFloorAdjuster.cs": "64db48e4bd45a2a45a842aeac54025a4",
+    "Assets/COLCOLCOLCOL/MA Floor Adjuster Auto/Editor/MAFloorAdjusterBatchWindow.cs": "8cc30845178642942bc61fcbb0ed71c8",
+    "Assets/COLCOLCOLCOL/MA Floor Adjuster Auto/MA Floor Adjuster Auto.prefab": "3d42ba35d9ff1284ab2067facd65e037",
+    "Assets/COLCOLCOLCOL/MA Floor Adjuster Auto/README.txt": "0c81cc5cf74f60d42a405adb2cf9aabf"
+  }
+}

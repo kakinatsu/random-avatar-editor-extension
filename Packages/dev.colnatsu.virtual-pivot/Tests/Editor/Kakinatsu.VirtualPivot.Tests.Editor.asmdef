@@ -1,0 +1,24 @@
+{
+  "name": "Kakinatsu.VirtualPivot.Tests.Editor",
+  "references": [
+    "Kakinatsu.VirtualPivot.Runtime",
+    "Kakinatsu.VirtualPivot.Editor",
+    "Kakinatsu.VirtualPivot.Build",
+    "nadena.dev.ndmf",
+    "nadena.dev.ndmf.runtime",
+    "VRC.SDK3A"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "VRCSDK3A.dll",
+    "VRCSDKBase.dll",
+    "System.Collections.Immutable.dll"
+  ],
+  "autoReferenced": false
+}

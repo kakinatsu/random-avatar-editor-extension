@@ -1,0 +1,51 @@
+name: 不具合の報告
+description: ツールが動かない、表示がおかしい、エラーが出るなど
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        分かる範囲で書いてください。このページは誰でも見られます。購入したアバターや衣装のファイル、個人情報は載せないでください。
+  - type: input
+    id: tool
+    attributes:
+      label: ツール名とバージョン
+      description: バージョンは、VCC / ALCOMのプロジェクト管理画面で確認できます。
+      placeholder: Virtual Pivot 0.3.1
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: 起きたこと
+      description: 本来どうなるはずだったかも書いてください。スクリーンショットも貼れます。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: 毎回起きるか、ときどき起きるかも書いてください。手順が分からなければ「不明」で構いません。
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: エラーメッセージ
+      description: UnityのConsoleに赤い表示があれば、最初の1件の文章をコピーして貼ってください。ユーザー名などは消してください。スクリーンショットは「起きたこと」に貼れます。
+      render: text
+  - type: textarea
+    id: environment
+    attributes:
+      label: 環境
+      description: 分かるものだけで構いません。
+      value: |
+        - OS:
+        - Unity:
+        - VRChat SDK:
+        - Modular Avatar / NDMF / lilToon:
+        - アバター・衣装の名前:

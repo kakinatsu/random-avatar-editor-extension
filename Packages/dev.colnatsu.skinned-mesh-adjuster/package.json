@@ -1,0 +1,20 @@
+{
+  "name": "dev.colnatsu.skinned-mesh-adjuster",
+  "displayName": "衣装の小物だけ動かすくん",
+  "version": "0.1.0",
+  "unity": "2022.3",
+  "description": "衣装の小物だけを、非破壊で移動・回転・拡縮できます（開発版）。",
+  "author": {
+    "name": "柿栖なつ"
+  },
+  "license": "SEE LICENSE IN LICENSE.md",
+  "licensesUrl": "https://github.com/kakinatsu/random-avatar-editor-extension/blob/main/LICENSE.md",
+  "vpmDependencies": {
+    "com.vrchat.avatars": ">=3.10.5 <4.0.0-a",
+    "nadena.dev.ndmf": ">=1.14.8 <2.0.0-a"
+  },
+  "legacyPackages": [
+    "com.kakinatsu.skinned-mesh-adjuster",
+    "dev.kakinatsu.random-editor-extension-for-avatar"
+  ]
+}

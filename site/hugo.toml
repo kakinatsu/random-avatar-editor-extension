@@ -1,0 +1,23 @@
+baseURL = "https://kakinatsu.github.io/random-avatar-editor-extension/"
+title = "アバター改変ツール詰め合わせ"
+defaultContentLanguage = "ja"
+enableRobotsTXT = true
+disableKinds = ["taxonomy", "term", "rss"]
+
+[params]
+description = "VRChatアバター改変用のUnity Editor拡張を、ツールごとに配布しています。"
+
+[[params.links]]
+name = "使い方"
+url = "https://github.com/kakinatsu/random-avatar-editor-extension#readme"
+
+[[params.links]]
+name = "GitHub"
+url = "https://github.com/kakinatsu/random-avatar-editor-extension"
+
+[minify]
+minifyOutput = true
+
+[module]
+[[module.imports]]
+path = "github.com/kb10uy/vpmrepo-neobuilder/site-template"

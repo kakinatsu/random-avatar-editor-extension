@@ -1,0 +1,43 @@
+name: Dependencies
+
+# ツールの依存パッケージが、VCC / ALCOMで実際にそろうかを、マージ（＝公開）の前に確かめる。Unityは使わない。
+# GitHubやVRChatのサーバーの障害でも失敗するので、マージに必須の検査にはしない。そのため paths で対象を絞れる。
+on:
+  pull_request:
+    paths:
+      - Packages/*/package.json
+      - site/source.toml
+      - scripts/check_dependencies.py
+      - .github/workflows/dependencies.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Dependency check
+    runs-on: ubuntu-latest
+    env:
+      VRC_GET_VERSION: 1.9.3
+      VRC_GET_SHA256: 058daf0fc1b416c0bdd102910230a07d4884b39d5a19e477129712883033d574
+    steps:
+      - uses: actions/checkout@v7
+
+      # 公開中の index.json ではなく、このPRの site/source.toml から作ったものを使う。版は pages.yml と揃える
+      - uses: kb10uy/vpmrepo-neobuilder@5d7b9ad156932a5d315d551dc6ba34d1161a1c62 # v0.1.0
+        with:
+          version: 0.1.0
+          source: site/source.toml
+          index: ${{ runner.temp }}/index.json
+          data: ${{ runner.temp }}/listing.json
+
+      - name: Install vrc-get
+        run: |
+          curl --fail --location --silent --show-error --output "$RUNNER_TEMP/vrc-get" \
+            "https://github.com/vrc-get/vrc-get/releases/download/v${VRC_GET_VERSION}/x86_64-unknown-linux-musl-vrc-get"
+          echo "$VRC_GET_SHA256  $RUNNER_TEMP/vrc-get" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/vrc-get"
+
+      - name: Install every tool with vrc-get
+        run: python3 scripts/check_dependencies.py "$RUNNER_TEMP/vrc-get" "$RUNNER_TEMP/index.json"

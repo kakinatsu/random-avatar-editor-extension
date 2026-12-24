@@ -1,0 +1,18 @@
+{
+  "name": "dev.colnatsu.folder-name-resolver",
+  "displayName": "Folder Name Resolver",
+  "version": "0.4.0",
+  "unity": "2022.3",
+  "description": "unitypackageを取り込む前に、取り込み先のフォルダ名を変更できます。",
+  "author": {
+    "name": "柿栖なつ"
+  },
+  "license": "SEE LICENSE IN LICENSE.md",
+  "licensesUrl": "https://github.com/kakinatsu/random-avatar-editor-extension/blob/main/LICENSE.md",
+  "vpmDependencies": {},
+  "legacyPackages": [
+    "dev.kakinatsu.folder-name-resolver",
+    "dev.couron.folder-name-resolver",
+    "dev.kakinatsu.random-editor-extension-for-avatar"
+  ]
+}

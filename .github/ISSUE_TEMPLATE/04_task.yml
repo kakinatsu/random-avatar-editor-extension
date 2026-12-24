@@ -1,0 +1,37 @@
+name: 開発タスク（開発者用）
+description: 実装や調査の前に、やることの範囲を決める
+body:
+  - type: markdown
+    attributes:
+      value: |
+        開発者用です。不具合の報告、要望、質問は、前の画面から別のテンプレートを選んでください。
+
+        タイトルは「種類(対象): 何がどうなるか」の形にします（例: `feat(virtual-pivot): 〜できるようにする`）。書き方は [docs/WRITING.md](https://github.com/kakinatsu/random-avatar-editor-extension/blob/main/docs/WRITING.md) を参照してください。
+  - type: textarea
+    id: todo
+    attributes:
+      label: やること
+      description: 最初の1文だけで分かるように書く
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: 理由
+      description: 今、何に困っているか
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: やらないこと
+      description: 含めない範囲。なければ「なし」
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了の条件
+      description: 終わったと判断できる状態
+    validations:
+      required: true

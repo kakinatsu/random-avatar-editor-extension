@@ -1,0 +1,12 @@
+{
+  "name": "Kakinatsu.VirtualPivot.Build",
+  "rootNamespace": "Kakinatsu.VirtualPivot.Build",
+  "references": [
+    "Kakinatsu.VirtualPivot.Runtime",
+    "nadena.dev.ndmf"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

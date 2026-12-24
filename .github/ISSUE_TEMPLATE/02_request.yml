@@ -1,0 +1,29 @@
+name: 機能の要望 # 3文字以下だとフォームが表示されない
+description: ほしい機能や、改善してほしいこと
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        このページは誰でも見られます。購入したアバターや衣装のファイル、個人情報は載せないでください。
+  - type: input
+    id: tool
+    attributes:
+      label: ツール名
+      description: 新しいツールの要望なら「新規」と書いてください。
+      placeholder: Virtual Pivot
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること
+      description: どんな作業の、どこで困っているかを書いてください。
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: してほしいこと
+    validations:
+      required: true

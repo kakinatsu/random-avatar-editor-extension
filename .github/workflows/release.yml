@@ -1,0 +1,49 @@
+name: Release
+
+# ツールの package.json の version を上げたPRを main にマージすると、そのツールのリリースと、index.json・ページの公開まで行う。
+on:
+  push:
+    branches: [main]
+    paths:
+      - Packages/*/package.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Publish new versions
+        run: |
+          python3 scripts/build_release.py dist
+          released=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          for dir in dist/*/; do
+            tag=$(basename "$dir")
+            if grep -qxF "$tag" <<< "$released"; then
+              echo "$tag は公開済みです。"
+            else
+              # 0.2.0-alpha.1 のように - が付くバージョンは、プレリリースとして公開する
+              prerelease=false
+              if [[ $(jq -r .version "$dir/package.json") == *-* ]]; then prerelease=true; fi
+              gh release create "$tag" "$dir"* --prerelease="$prerelease" --target "$GITHUB_SHA" --title "$(cat "dist/$tag.title")" --notes-file "dist/$tag.md"
+              echo "::notice::$tag を公開しました。"
+            fi
+          done
+
+  pages:
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

@@ -1,0 +1,15 @@
+__pycache__/
+/dist/
+/unity-test/
+.vs/
+.idea/
+*.csproj
+*.sln
+/site/public/
+/site/resources/
+/site/.hugo_build.lock
+/site/static/index.json
+/site/data/listing.json
+!/scripts/check_csharp/check_csharp.csproj
+/scripts/check_csharp/bin/
+/scripts/check_csharp/obj/

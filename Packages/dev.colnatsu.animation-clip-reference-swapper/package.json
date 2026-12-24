@@ -1,0 +1,17 @@
+{
+  "name": "dev.colnatsu.animation-clip-reference-swapper",
+  "displayName": "AnimationClipの参照先をスワップする君",
+  "version": "0.1.6",
+  "unity": "2022.3",
+  "description": "AnimationClipのパスとブレンドシェイプ名を差し替え、新しいAnimationClipとして保存します。",
+  "author": {
+    "name": "柿栖なつ"
+  },
+  "license": "SEE LICENSE IN LICENSE.md",
+  "licensesUrl": "https://github.com/kakinatsu/random-avatar-editor-extension/blob/main/LICENSE.md",
+  "vpmDependencies": {},
+  "legacyPackages": [
+    "dev.kakinatsu.animation-clip-reference-swapper",
+    "dev.kakinatsu.random-editor-extension-for-avatar"
+  ]
+}

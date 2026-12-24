@@ -1,0 +1,6 @@
+{
+  "name": "Kakinatsu.UnityTools.AnimationClipReferenceSwapper.Editor",
+  "rootNamespace": "Kakinatsu.UnityTools.AnimationClipReferenceSwapper",
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}
