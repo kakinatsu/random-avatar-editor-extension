@@ -122,25 +122,26 @@ namespace ForKomadoTools.AvatarScale
 
     public static class ForKomadoAvatarScaleTable
     {
-        // ライムを1とした、各アバターの大きさ。対応アバターを増やすときは、ここに1つ足す
-        private static readonly Dictionary<ForKomadoAvatar, float> LimeBasedScales = new()
+        // こまどさんの公式の倍率。計算で求めず、公式の数字をそのまま書く
+        // 行（変換元）も列（変換先）も、ForKomadoAvatarと同じ順に並べる
+        private static readonly float[,] OfficialMultipliers =
         {
-            { ForKomadoAvatar.Chocolat, 0.8965f },
-            { ForKomadoAvatar.Chiffon, 0.8965f },
-            { ForKomadoAvatar.Plum, 0.9425f },
-            { ForKomadoAvatar.Lime, 1f }
+            //              Chocolat Chiffon  Plum     Lime
+            /* Chocolat */ { 1f,      1f,      1.051f,  1.115f },
+            /* Chiffon  */ { 1f,      1f,      1.051f,  1.115f },
+            /* Plum     */ { 0.9512f, 0.9512f, 1f,      1.061f },
+            /* Lime     */ { 0.8965f, 0.8965f, 0.9425f, 1f }
         };
 
         public static float GetMultiplier(ForKomadoAvatar source, ForKomadoAvatar target)
         {
-            if (!LimeBasedScales.TryGetValue(source, out float sourceScale) ||
-                !LimeBasedScales.TryGetValue(target, out float targetScale))
+            if ((int)source >= OfficialMultipliers.GetLength(0) || (int)target >= OfficialMultipliers.GetLength(1))
             {
                 Debug.LogError($"未定義のスケール変換です: {source} -> {target}");
                 return 1f;
             }
 
-            return targetScale / sourceScale;
+            return OfficialMultipliers[(int)source, (int)target];
         }
 
         public static bool TryDetect(GameObject gameObject, out ForKomadoAvatar avatar)
