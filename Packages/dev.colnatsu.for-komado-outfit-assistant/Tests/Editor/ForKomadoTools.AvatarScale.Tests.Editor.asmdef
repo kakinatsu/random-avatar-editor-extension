@@ -1,0 +1,13 @@
+{
+  "name": "ForKomadoTools.AvatarScale.Tests.Editor",
+  "references": [
+    "ForKomadoAvatarScaleConverter.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

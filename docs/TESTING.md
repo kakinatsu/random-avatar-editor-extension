@@ -34,12 +34,13 @@ python scripts/test_unity.py <プロジェクトのパス>
 
 ## テストの場所
 
-テストは4つのツールにあります。
+テストは5つのツールにあります。
 
 | ツール | 場所 | Test Runnerの画面で実行できるか |
 | --- | --- | --- |
 | 衣装の小物だけ動かすくん | `Packages/dev.colnatsu.skinned-mesh-adjuster/Tests/` | [できる](#test-runnerで実行する) |
 | Virtual Pivot | `Packages/dev.colnatsu.virtual-pivot/Tests/` | [できる](#test-runnerで実行する) |
+| for こまど お着替えアシスト | `Packages/dev.colnatsu.for-komado-outfit-assistant/Tests/` | [できる](#test-runnerで実行する) |
 | Folder Name Resolver | `Packages/dev.colnatsu.folder-name-resolver/Tests~/` | できない |
 | AnimationClipの参照先をスワップする君 | `Packages/dev.colnatsu.animation-clip-reference-swapper/Tests~/` | できない |
 

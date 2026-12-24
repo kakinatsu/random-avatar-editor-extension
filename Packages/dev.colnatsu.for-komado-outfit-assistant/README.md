@@ -217,17 +217,15 @@ MatCapの影響が別のパーツに広がる事例も考慮し、MatCap／MatCa
 
 ## 登録済み倍率
 
-| 変換元 | 変換先 | 倍率 |
-|---|---|---:|
-| Chocolat / Chiffon | Chocolat / Chiffon | 1.0000 |
-| Chocolat / Chiffon | Plum | 1.0510 |
-| Plum | Chocolat / Chiffon | 0.9512 |
-| Plum | Lime | 1.0610 |
-| Lime | Plum | 0.9425 |
-| Chocolat / Chiffon | Lime | 1.1150 |
-| Lime | Chocolat / Chiffon | 0.8965 |
+ライムを1とした大きさを、アバターごとに登録しています。
 
-掲載された倍率を方向別にそのまま登録しています。
+| アバター | 大きさ |
+|---|---:|
+| Chocolat / Chiffon | 0.8965 |
+| Plum | 0.9425 |
+| Lime | 1.0000 |
+
+衣装にかける倍率は、変換先の大きさ÷変換元の大きさです。たとえばChocolatからLimeへの変換では、1÷0.8965で約1.1154倍になります。
 
 ## 注意
 

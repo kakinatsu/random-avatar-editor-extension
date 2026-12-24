@@ -122,45 +122,25 @@ namespace ForKomadoTools.AvatarScale
 
     public static class ForKomadoAvatarScaleTable
     {
+        // ライムを1とした、各アバターの大きさ。対応アバターを増やすときは、ここに1つ足す
+        private static readonly Dictionary<ForKomadoAvatar, float> LimeBasedScales = new()
+        {
+            { ForKomadoAvatar.Chocolat, 0.8965f },
+            { ForKomadoAvatar.Chiffon, 0.8965f },
+            { ForKomadoAvatar.Plum, 0.9425f },
+            { ForKomadoAvatar.Lime, 1f }
+        };
+
         public static float GetMultiplier(ForKomadoAvatar source, ForKomadoAvatar target)
         {
-            if (source == target || IsSharedBasePair(source, target))
+            if (!LimeBasedScales.TryGetValue(source, out float sourceScale) ||
+                !LimeBasedScales.TryGetValue(target, out float targetScale))
             {
-                return 1.0000f;
+                Debug.LogError($"未定義のスケール変換です: {source} -> {target}");
+                return 1f;
             }
 
-            if (IsSharedBase(source) && target == ForKomadoAvatar.Plum)
-            {
-                return 1.0510f;
-            }
-
-            if (source == ForKomadoAvatar.Plum && IsSharedBase(target))
-            {
-                return 0.9512f;
-            }
-
-            if (source == ForKomadoAvatar.Plum && target == ForKomadoAvatar.Lime)
-            {
-                return 1.0610f;
-            }
-
-            if (source == ForKomadoAvatar.Lime && target == ForKomadoAvatar.Plum)
-            {
-                return 0.9425f;
-            }
-
-            if (IsSharedBase(source) && target == ForKomadoAvatar.Lime)
-            {
-                return 1.1150f;
-            }
-
-            if (source == ForKomadoAvatar.Lime && IsSharedBase(target))
-            {
-                return 0.8965f;
-            }
-
-            Debug.LogError($"未定義のスケール変換です: {source} -> {target}");
-            return 1.0000f;
+            return targetScale / sourceScale;
         }
 
         public static bool TryDetect(GameObject gameObject, out ForKomadoAvatar avatar)
@@ -230,16 +210,6 @@ namespace ForKomadoTools.AvatarScale
 
             avatar = default;
             return false;
-        }
-
-        private static bool IsSharedBase(ForKomadoAvatar avatar)
-        {
-            return avatar == ForKomadoAvatar.Chocolat || avatar == ForKomadoAvatar.Chiffon;
-        }
-
-        private static bool IsSharedBasePair(ForKomadoAvatar source, ForKomadoAvatar target)
-        {
-            return IsSharedBase(source) && IsSharedBase(target);
         }
     }
 }
