@@ -2,6 +2,7 @@
 // 配布するコードについては、次の誤りも見つける。
 // - MonoBehaviourの、クラス名とファイル名の不一致と、IEditorOnly の付け忘れ
 // - アバターに付ける側のコードへの、編集画面専用の機能の混入（EditorOnlyCode.cs）
+// - 「for こまど お着替えアシスト」の、倍率の書き漏らし（ScaleTable.cs）
 // - 利用者が保存した設定を読み込めなくなる変更（SavedData.cs。比較元を渡したときだけ）
 //
 //   dotnet run --project scripts/check_csharp -- <フォルダ> [比較元のコミット]
@@ -68,7 +69,7 @@ foreach (var problem in FindComponentProblems(types, knownMismatches))
     problems.Add(problem);
 
 var current = SourceTree.Read(args[0]);
-foreach (var problem in EditorOnlyCode.Find(current))
+foreach (var problem in EditorOnlyCode.Find(current).Concat(ScaleTable.Find(current)))
     problems.Add(problem);
 if (args.Length == 2)
 {

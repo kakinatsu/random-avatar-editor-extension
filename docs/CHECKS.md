@@ -20,6 +20,7 @@
 | 配布する `MonoBehaviour` に、`IEditorOnly` か `INDMFEditorOnly` が付いている（ないと、VRChat SDKの検査で使えないスクリプトとして扱われる） | `Code check` |
 | 利用者が保存した設定を、更新後も読み込める（[直し方と、見つからない変更](RELEASE.md#保存した設定の検査)） | `Code check` |
 | アバターに付ける側のコードに、Unityの編集画面専用の機能が `#if UNITY_EDITOR` なしで混ざっていない（混ざると、アバターのビルドに失敗するおそれがある） | `Code check` |
+| 「for こまど お着替えアシスト」の倍率の表に、アバターの全組み合わせがある（漏れると、衣装の大きさが変わらないまま公開される） | `Code check` |
 | 配布ZIPを生成できる（`CHANGELOG.md` にそのバージョンの見出しがある、`LICENSE.md` がリポジトリ直下と同じ内容である、など） | `Code check` |
 | リポジトリ内のファイルへのリンクが切れていない | `Code check` |
 
