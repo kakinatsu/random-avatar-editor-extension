@@ -369,5 +369,40 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Tests
             }
             finally { Object.DestroyImmediate(clone); }
         }
+
+        [TestCase(1.3f, 1.3f, false)] [TestCase(1.2f, 0.8f, false)] [TestCase(1.3f, 1.3f, true)] [TestCase(1.2f, 0.8f, true)]
+        public void MaScaleAdjusterOnSameBoneBuildsLikePreview(float x, float y, bool sharedBone)
+        {
+            var scaleType = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("nadena.dev.modular_avatar.core.ModularAvatarScaleAdjuster")).FirstOrDefault(t => t != null);
+            if (scaleType == null) Assert.Ignore("MA not installed");
+            if (sharedBone) peer.bones = new[] { cap };
+            Init(); avatar.AddComponent<VRCAvatarDescriptor>(); avatar.AddComponent<Animator>();
+            head.localRotation = Quaternion.Euler(10, 25, -5);
+            var boneScale = new Vector3(x, y, 1.1f);
+            var adjuster = new SerializedObject(cap.gameObject.AddComponent(scaleType));
+            adjuster.FindProperty("m_Scale").vector3Value = boneScale; adjuster.ApplyModifiedPropertiesWithoutUndo();
+            settings.adjustment = new Adjustment { position = new Vector3(0.15f, 0.04f, 0), rotation = new Vector3(5, 20, 10), scale = Vector3.one * 1.1f };
+            var frame = cap.localToWorldMatrix * Matrix4x4.Scale(boneScale);
+            Vector3[] Skin(Matrix4x4 correction) => mesh.vertices.Select((frame * correction * mesh.bindposes[0]).MultiplyPoint3x4).ToArray();
+            var expected = Skin(AdjustmentMath.Matrix(settings.adjustment, settings.boneLocalPivot)); var expectedPeer = Skin(Matrix4x4.identity);
+            // The preview's proxy receives the same scaled bone from Modular Avatar's own preview.
+            var previewBone = Child("Scaled preview bone", cap); previewBone.localScale = boneScale;
+            var proxy = Object.Instantiate(hat.gameObject).GetComponent<SkinnedMeshRenderer>();
+            Object.DestroyImmediate(proxy.GetComponent<Settings>()); proxy.bones = new[] { previewBone };
+            try
+            {
+                using (var node = new SingleBonePreviewNode(settings, proxy, 0)) { node.OnFrame(hat, proxy); Assert.Less(MaxError(Bake(proxy), expected), 0.0001f); }
+            }
+            finally { Object.DestroyImmediate(proxy.gameObject); Object.DestroyImmediate(previewBone.gameObject); }
+            var clone = Object.Instantiate(avatar);
+            try
+            {
+                var context = AvatarProcessor.ProcessAvatar(clone, AmbientPlatform.DefaultPlatform);
+                Assert.IsTrue(context.Successful);
+                Assert.Less(MaxError(Bake(clone.transform.Find("Hat").GetComponent<SkinnedMeshRenderer>()), expected), 0.0001f);
+                if (sharedBone) Assert.Less(MaxError(Bake(clone.transform.Find("Glasses").GetComponent<SkinnedMeshRenderer>()), expectedPeer), 0.0001f);
+            }
+            finally { Object.DestroyImmediate(clone); }
+        }
     }
 }
