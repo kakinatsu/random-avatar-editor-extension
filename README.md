@@ -18,10 +18,11 @@ https://kakinatsu.github.io/random-avatar-editor-extension/index.json
 | --- | --- | --- | --- |
 | [Folder Name Resolver](Packages/dev.colnatsu.folder-name-resolver/README.md) | `.unitypackage` 取り込み先の最上位フォルダ名を変更し、履歴から自動適用 | Assets → Import Package → Custom Package... の画面 | 柿栖なつ |
 | [AnimationClipの参照先をスワップする君](Packages/dev.colnatsu.animation-clip-reference-swapper/README.md) | AnimationClipのパスとブレンドシェイプ名を差し替えて新規保存 | Tools → Kakinatsu Unity Tools | 柿栖なつ |
-| [Virtual Pivot](Packages/dev.colnatsu.virtual-pivot/README.md) | 仮想Pivotを中心に髪や小物を移動・回転 | Hierarchy右クリック → kakinatsu → Virtual Pivot | 柿栖なつ |
-| [衣装の小物だけ動かすくん](Packages/dev.colnatsu.skinned-mesh-adjuster/README.md)（開発版） | 衣装の小物だけを非破壊で移動・回転・拡縮 | Hierarchy右クリック → kakinatsu → Skinned Mesh Adjuster | 柿栖なつ |
+| [小物を動かすくん](Packages/dev.colnatsu.accessory-mover/README.md)（アルファ版） | 髪や小物を移動・回転。衣装の一部になっている小物は非破壊で拡縮も可能 | Hierarchy右クリック → kakinatsu → 小物を動かすくんを追加 | 柿栖なつ |
 | [for こまど お着替えアシスト](Packages/dev.colnatsu.for-komado-outfit-assistant/README.md) | 衣装のスケール変換、お着替えメニュー生成、軽量化など | 衣装を右クリック → COLCOLCOLCOL | こるこると |
 | [MA Floor Adjuster Auto](Packages/dev.colnatsu.ma-floor-adjuster-auto/README.md) | メッシュ最下点から床位置を自動設定 | Tools → COLCOLCOLCOL | こるこると |
+
+「小物を動かすくん」は、「Virtual Pivot」と「衣装の小物だけ動かすくん」を1つにまとめたツールです。アルファ版の間は、配布ページには元の2つが載ります。
 
 ## 導入手順
 
@@ -44,8 +45,7 @@ https://kakinatsu.github.io/random-avatar-editor-extension/index.json
 | --- | --- |
 | Folder Name Resolver | なし |
 | AnimationClipの参照先をスワップする君 | なし |
-| Virtual Pivot | VRChat SDK、NDMF |
-| 衣装の小物だけ動かすくん | VRChat SDK、NDMF |
+| 小物を動かすくん | VRChat SDK、NDMF |
 | for こまど お着替えアシスト | Modular Avatar、NDMF |
 | MA Floor Adjuster Auto | VRChat SDK、Modular Avatar（一部のアバターではNarazaka Floor Adjusterも必要） |
 

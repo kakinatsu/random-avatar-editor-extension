@@ -11,7 +11,7 @@ body:
     attributes:
       label: ツール名
       description: 新しいツールの要望なら「新規」と書いてください。
-      placeholder: Virtual Pivot
+      placeholder: 小物を動かすくん
     validations:
       required: true
   - type: textarea

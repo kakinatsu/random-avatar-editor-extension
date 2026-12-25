@@ -1,0 +1,19 @@
+{
+  "name": "Kakinatsu.AccessoryMover.Tests.Editor",
+  "references": [
+    "Kakinatsu.AccessoryMover.Editor",
+    "Kakinatsu.SkinnedMeshAdjuster.Runtime",
+    "Kakinatsu.VirtualPivot.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "VRCSDKBase.dll"
+  ],
+  "autoReferenced": false
+}

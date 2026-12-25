@@ -34,12 +34,11 @@ python scripts/test_unity.py <プロジェクトのパス>
 
 ## テストの場所
 
-テストは5つのツールにあります。
+テストは4つのツールにあります。
 
 | ツール | 場所 | Test Runnerの画面で実行できるか |
 | --- | --- | --- |
-| 衣装の小物だけ動かすくん | `Packages/dev.colnatsu.skinned-mesh-adjuster/Tests/` | [できる](#test-runnerで実行する) |
-| Virtual Pivot | `Packages/dev.colnatsu.virtual-pivot/Tests/` | [できる](#test-runnerで実行する) |
+| 小物を動かすくん | `Packages/dev.colnatsu.accessory-mover/Tests/` | [できる](#test-runnerで実行する) |
 | for こまど お着替えアシスト | `Packages/dev.colnatsu.for-komado-outfit-assistant/Tests/` | [できる](#test-runnerで実行する) |
 | Folder Name Resolver | `Packages/dev.colnatsu.folder-name-resolver/Tests~/` | できない |
 | AnimationClipの参照先をスワップする君 | `Packages/dev.colnatsu.animation-clip-reference-swapper/Tests~/` | できない |
@@ -53,8 +52,8 @@ python scripts/test_unity.py <プロジェクトのパス>
 > **注意**: 必ずテスト専用のプロジェクトで実行してください。テストは、開いているシーンを空のシーンに置き換えます。
 
 1. VCCかALCOMで、テスト専用のアバタープロジェクトを作り、NDMFを入れます。
-2. 調べるツールのフォルダ（例: `Packages/dev.colnatsu.virtual-pivot`）を、プロジェクトの `Packages/` へコピーします。
-3. 「衣装の小物だけ動かすくん」では、プロジェクトの直下（`Assets` と同じ階層）に `SkinnedMeshAdjuster-P0-validation.txt` という空のファイルを作ります。普段のプロジェクトで誤って実行しないための目印で、ないと一部のテストが失敗します。
+2. 調べるツールのフォルダ（例: `Packages/dev.colnatsu.accessory-mover`）を、プロジェクトの `Packages/` へコピーします。
+3. 「小物を動かすくん」では、プロジェクトの直下（`Assets` と同じ階層）に `SkinnedMeshAdjuster-P0-validation.txt` という空のファイルを作ります。普段のプロジェクトで誤って実行しないための目印で、ないと一部のテストが失敗します。
 4. Unityで **Window → General → Test Runner** を開き、**EditMode** の **Run All** を押します。Test Runnerがメニューになければ、Package ManagerでTest Frameworkを入れます。
 
 Modular AvatarやAvatar Optimizerとの連携のテストは、それらが入っていないとスキップされます。連携に関わる変更では、入れてから実行します。

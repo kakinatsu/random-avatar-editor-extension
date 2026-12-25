@@ -113,10 +113,6 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
     internal static class AdjusterMenu
     {
         private const string Label = "kakinatsu/Skinned Mesh Adjuster/衣装の小物だけ動かすくんを追加";
-        [MenuItem("GameObject/" + Label, false, 12)]
-        private static void AddSelected() => Add(Selection.gameObjects);
-        [MenuItem("GameObject/" + Label, true)]
-        private static bool CanAddSelected() => Selection.gameObjects.Length > 0 && !EditorApplication.isPlayingOrWillChangePlaymode;
         [MenuItem("CONTEXT/SkinnedMeshRenderer/" + Label)]
         private static void AddContext(MenuCommand command)
         {
