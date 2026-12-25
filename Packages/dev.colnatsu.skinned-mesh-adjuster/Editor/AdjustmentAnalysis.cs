@@ -265,7 +265,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
             if (!bone || indices.Any(i => !bones[i] || bones[i].gameObject.scene != settings.gameObject.scene)) return No("必要なボーンがない、またはRendererと別のシーンにあります。");
             if (scope && (indices.Any(i => !bones[i].IsChildOf(scope.transform)) || (renderer.rootBone && !renderer.rootBone.IsChildOf(scope.transform)))) return No("ビルド用アバター外のボーン参照があります。");
             if (indices.Any(i => !Invertible(bones[i].localToWorldMatrix)) || !Invertible(AdjustmentMath.BoundsFrame(renderer).localToWorldMatrix) || !Invertible(bone.localToWorldMatrix)) return No("ボーンの座標が不正です。元TransformのScaleを確認してください。");
-            if (settings.pivotInitialized && settings.referenceBone != bone) return No("参照ボーンが変更されています。設定を付け直して基準を初期化してください。");
+            if (settings.pivotInitialized && settings.referenceBone != bone && !(scope && IsMaScaleProxy(bone, settings.referenceBone))) return No("参照ボーンが変更されています。設定を付け直して基準を初期化してください。");
             if (settings.pivotInitialized && !AdjustmentMath.Finite(settings.boneLocalPivot)) return No("保存された中心座標が不正です。");
             var single = indices.All(i => bones[i] == bone);
             var result = new AdjustmentAnalysis { supported = true, bone = bone, boneIndex = indices[0], weightedIndices = indices, singleBone = single,
@@ -305,6 +305,11 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
             result.application = AdjustmentApplication.IndependentMesh; result.reason = "独立補正（自動）"; result.independentReason = problem;
             return result;
         }
+
+        // Modular Avatar's Scale Adjuster runs before us and rebinds renderers to a "ScaleProxy" child of the bone.
+        // The preview corrects in that proxy's space too, so the build must keep using it, not the original bone.
+        private static bool IsMaScaleProxy(Transform bone, Transform reference) => reference && bone.parent == reference &&
+            bone.name == "ScaleProxy" && bone.localPosition == Vector3.zero && bone.localRotation == Quaternion.identity;
 
         private static bool OtherRendererAffected(RendererUse other, Transform root)
         {

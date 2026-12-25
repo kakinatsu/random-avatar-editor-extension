@@ -1,7 +1,7 @@
 {
   "name": "dev.colnatsu.skinned-mesh-adjuster",
   "displayName": "衣装の小物だけ動かすくん",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "unity": "2022.3",
   "description": "衣装の小物だけを、非破壊で移動・回転・拡縮できます（開発版）。",
   "author": {
