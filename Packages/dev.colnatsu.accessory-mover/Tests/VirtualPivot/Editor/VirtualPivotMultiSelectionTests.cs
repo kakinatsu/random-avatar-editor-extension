@@ -274,7 +274,7 @@ namespace Kakinatsu.VirtualPivot.Tests
             var bGo = GameObject.Find("B");var cGo = GameObject.Find("C");
             Selection.activeGameObject = a.gameObject;
             Selection.objects = new Object[] { a.gameObject, bGo, cGo };
-            Assert.IsTrue(EditorApplication.ExecuteMenuItem("GameObject/kakinatsu/Virtual Pivot/仮想Pivotを追加"));
+            Assert.IsTrue(EditorApplication.ExecuteMenuItem("GameObject/kakinatsu/小物を動かすくんを追加"));
             b = bGo.GetComponent<VirtualPivot>();c = cGo.GetComponent<VirtualPivot>();
             Assert.IsNotNull(b);Assert.IsNotNull(c);
             Assert.AreEqual(new Vector3(2, 3, 4), a.localPivotPosition);
@@ -285,7 +285,7 @@ namespace Kakinatsu.VirtualPivot.Tests
             Assert.IsTrue(VirtualPivotSession.Activate(a, VirtualPivotMode.Use));
             var selection = Selection.objects;
             int group = Undo.GetCurrentGroup();
-            Assert.IsTrue(EditorApplication.ExecuteMenuItem("GameObject/kakinatsu/Virtual Pivot/仮想Pivotを追加"));
+            Assert.IsTrue(EditorApplication.ExecuteMenuItem("GameObject/kakinatsu/小物を動かすくんを追加"));
             CollectionAssert.AreEquivalent(selection, Selection.objects);
             Assert.AreSame(a.gameObject, Selection.activeGameObject);
             Assert.AreEqual(group, Undo.GetCurrentGroup());

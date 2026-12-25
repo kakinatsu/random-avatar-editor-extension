@@ -1,9 +1,9 @@
 {
-  "name": "dev.colnatsu.skinned-mesh-adjuster",
-  "displayName": "衣装の小物だけ動かすくん",
-  "version": "0.1.1",
+  "name": "dev.colnatsu.accessory-mover",
+  "displayName": "小物を動かすくん",
+  "version": "0.4.0-alpha.1",
   "unity": "2022.3",
-  "description": "衣装の小物だけを、非破壊で移動・回転・拡縮できます（開発版）。",
+  "description": "髪や小物を、好きな位置を中心に動かせます。衣装の一部になっている小物も、元のデータを変えずに移動・回転・拡縮できます。",
   "author": {
     "name": "柿栖なつ"
   },
@@ -14,6 +14,9 @@
     "nadena.dev.ndmf": ">=1.14.8 <2.0.0-a"
   },
   "legacyPackages": [
+    "dev.colnatsu.virtual-pivot",
+    "dev.colnatsu.skinned-mesh-adjuster",
+    "com.kakinatsu.virtual-pivot",
     "com.kakinatsu.skinned-mesh-adjuster",
     "dev.kakinatsu.random-editor-extension-for-avatar"
   ]

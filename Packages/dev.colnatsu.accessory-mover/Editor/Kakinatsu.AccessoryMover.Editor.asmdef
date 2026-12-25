@@ -1,0 +1,14 @@
+{
+  "name": "Kakinatsu.AccessoryMover.Editor",
+  "rootNamespace": "Kakinatsu.AccessoryMover.Editor",
+  "references": [
+    "Kakinatsu.SkinnedMeshAdjuster.Runtime",
+    "Kakinatsu.SkinnedMeshAdjuster.Editor",
+    "Kakinatsu.VirtualPivot.Runtime",
+    "Kakinatsu.VirtualPivot.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

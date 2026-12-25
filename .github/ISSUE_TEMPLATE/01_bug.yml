@@ -11,7 +11,7 @@ body:
     attributes:
       label: ツール名とバージョン
       description: バージョンは、VCC / ALCOMのプロジェクト管理画面で確認できます。
-      placeholder: Virtual Pivot 0.3.1
+      placeholder: 小物を動かすくん 0.4.0
     validations:
       required: true
   - type: textarea

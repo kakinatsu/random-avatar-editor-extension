@@ -25,10 +25,12 @@ description = "収録ツールの動作に必要な、ほかの作者のパッ�
 repo       = "kakinatsu/random-avatar-editor-extension"
 prerelease = "index-only" # アルファ版とベータ版は index.json だけに載せ、ページには正式版だけを出す
 packages   = [
+  "dev.colnatsu.accessory-mover",
   "dev.colnatsu.animation-clip-reference-swapper",
   "dev.colnatsu.folder-name-resolver",
   "dev.colnatsu.for-komado-outfit-assistant",
   "dev.colnatsu.ma-floor-adjuster-auto",
+  # 次の2つは accessory-mover に統合した。accessory-mover の正式版を公開したら消す
   "dev.colnatsu.skinned-mesh-adjuster",
   "dev.colnatsu.virtual-pivot",
 ]

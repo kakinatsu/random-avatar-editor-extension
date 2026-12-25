@@ -75,7 +75,7 @@ def prepare(source):
     data = read_json(manifest)
     data["dependencies"].setdefault("com.unity.test-framework", "1.1.33")
     write_json(manifest, data)
-    # 「衣装の小物だけ動かすくん」のテストは、この目印があるプロジェクトでしか動かない
+    # 「小物を動かすくん」のテストは、この目印があるプロジェクトでしか動かない
     (PROJECT / "SkinnedMeshAdjuster-P0-validation.txt").touch()
 
 
