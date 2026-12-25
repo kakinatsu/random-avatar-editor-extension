@@ -30,7 +30,7 @@ packages   = [
   "dev.colnatsu.folder-name-resolver",
   "dev.colnatsu.for-komado-outfit-assistant",
   "dev.colnatsu.ma-floor-adjuster-auto",
-  # 次の2つは accessory-mover に統合した。accessory-mover の正式版を公開したら消す
+  # 次の2つは accessory-mover に統合した。accessory-mover の 0.1.0 を公開したら消す
   "dev.colnatsu.skinned-mesh-adjuster",
   "dev.colnatsu.virtual-pivot",
 ]

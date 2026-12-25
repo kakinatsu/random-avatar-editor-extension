@@ -1,7 +1,7 @@
 {
   "name": "dev.colnatsu.accessory-mover",
   "displayName": "小物を動かすくん",
-  "version": "0.4.0-alpha.1",
+  "version": "0.1.0-alpha.1",
   "unity": "2022.3",
   "description": "髪や小物を、好きな位置を中心に動かせます。衣装の一部になっている小物も、元のデータを変えずに移動・回転・拡縮できます。",
   "author": {

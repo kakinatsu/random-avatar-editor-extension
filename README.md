@@ -22,7 +22,7 @@ https://kakinatsu.github.io/random-avatar-editor-extension/index.json
 | [for こまど お着替えアシスト](Packages/dev.colnatsu.for-komado-outfit-assistant/README.md) | 衣装のスケール変換、お着替えメニュー生成、軽量化など | 衣装を右クリック → COLCOLCOLCOL | こるこると |
 | [MA Floor Adjuster Auto](Packages/dev.colnatsu.ma-floor-adjuster-auto/README.md) | メッシュ最下点から床位置を自動設定 | Tools → COLCOLCOLCOL | こるこると |
 
-「小物を動かすくん」は、「Virtual Pivot」と「衣装の小物だけ動かすくん」を1つにまとめたツールです。正式版を公開するまで、配布ページには元の2つが載ります。
+「小物を動かすくん」は、「Virtual Pivot」と「衣装の小物だけ動かすくん」を1つにまとめたツールです。アルファ版の間は、配布ページには元の2つが載ります。
 
 ## 導入手順
 
