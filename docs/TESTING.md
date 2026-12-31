@@ -40,7 +40,7 @@ python scripts/test_unity.py <プロジェクトのパス>
 | --- | --- | --- |
 | 小物を動かすくん | `Packages/dev.colnatsu.accessory-mover/Tests/` | [できる](#test-runnerで実行する) |
 | for こまど お着替えアシスト | `Packages/dev.colnatsu.for-komado-outfit-assistant/Tests/` | [できる](#test-runnerで実行する) |
-| Folder Name Resolver | `Packages/dev.colnatsu.folder-name-resolver/Tests~/` | できない |
+| フォルダ名を変えるくん | `Packages/dev.colnatsu.folder-name-resolver/Tests~/` | できない |
 | AnimationClipの参照先をスワップする君 | `Packages/dev.colnatsu.animation-clip-reference-swapper/Tests~/` | できない |
 
 テストは配布ZIPに入りません。VCCやALCOMで入れたツールにはテストがないため、このリポジトリのフォルダを使います。
@@ -62,7 +62,7 @@ Modular AvatarやAvatar Optimizerとの連携のテストは、それらが入�
 
 ## 画面の操作のテスト
 
-Folder Name Resolverと「AnimationClipの参照先をスワップする君」には、ウィンドウを実際に操作するテストがあります。画面を変えたときに、人が実行します。
+フォルダ名を変えるくんと「AnimationClipの参照先をスワップする君」には、ウィンドウを実際に操作するテストがあります。画面を変えたときに、人が実行します。
 
 1. [まとめて実行](#まとめて実行する)します。テストに使うプロジェクトが `unity-test/.ValidationProject` にできます。
 2. リポジトリの直下で、PowerShellから実行します。`$unity` は自分の環境に合わせます。

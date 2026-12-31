@@ -15,7 +15,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster
 
     // Serialized settings only: never modifies the original renderer, mesh or armature.
     [DisallowMultipleComponent]
-    [AddComponentMenu("kakinatsu/衣装の小物だけ動かすくん")]
+    [AddComponentMenu("アバター改変ツール詰め合わせ/衣装の小物だけ動かすくん")]
     public sealed class SkinnedMeshAdjuster : MonoBehaviour, IEditorOnly
     {
         public SkinnedMeshRenderer target;

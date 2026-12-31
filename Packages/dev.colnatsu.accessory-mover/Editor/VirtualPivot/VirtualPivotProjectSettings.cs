@@ -11,7 +11,7 @@ namespace Kakinatsu.VirtualPivot.Editor
     internal sealed class VirtualPivotProjectSettings : ScriptableSingleton<VirtualPivotProjectSettings>
     {
         internal const string SettingsFile = "ProjectSettings/KakinatsuVirtualPivotSettings.asset";
-        internal const string SettingsPath = "Project/kakinatsu/Virtual Pivot";
+        internal const string SettingsPath = "Project/アバター改変ツール詰め合わせ/小物を動かすくん";
         private static readonly string[] RotationNames = { "まとめて回転", "個別Pivotで回転" };
         [SerializeField] private MultipleRotationMode multipleRotationMode = MultipleRotationMode.Group;
 
@@ -46,7 +46,7 @@ namespace Kakinatsu.VirtualPivot.Editor
                 if (singleSelection) EditorGUILayout.LabelField("複数選択時に使用します。", EditorStyles.miniLabel);
                 EditorGUILayout.LabelField(RotationMode == MultipleRotationMode.Group
                     ? "Pivot / Centerにかかわらず、選択全体の中心で回転します。"
-                    : "Pivot / Centerにかかわらず、それぞれの仮想Pivotを中心に回転します。", EditorStyles.wordWrappedMiniLabel);
+                    : "Pivot / Centerにかかわらず、それぞれのPivotを中心に回転します。", EditorStyles.wordWrappedMiniLabel);
             }
         }
 
@@ -55,9 +55,9 @@ namespace Kakinatsu.VirtualPivot.Editor
         {
             return new SettingsProvider(SettingsPath, SettingsScope.Project)
             {
-                label = "Virtual Pivot",
+                label = "小物を動かすくん",
                 guiHandler = search => DrawSettings(false),
-                keywords = new HashSet<string> { "Virtual Pivot", "kakinatsu", "回転", "まとめて回転", "個別Pivotで回転" }
+                keywords = new HashSet<string> { "Virtual Pivot", "小物", "回転", "まとめて回転", "個別Pivotで回転" }
             };
         }
     }

@@ -29,7 +29,7 @@ namespace Kakinatsu.VirtualPivot.Editor
                 var pivot = go.GetComponent<VirtualPivot>();
                 if (!pivot || !pivot.enabled)
                 {
-                    reason = go.name + (pivot ? "：Virtual Pivotを有効にしてください。" : "：仮想Pivotを追加してください。");
+                    reason = go.name + (pivot ? "：Virtual Pivotを有効にしてください。" : "：右クリックの「アバター改変ツール詰め合わせ → 小物を動かす」で追加してください。");
                     return false;
                 }
                 list.Add(pivot);

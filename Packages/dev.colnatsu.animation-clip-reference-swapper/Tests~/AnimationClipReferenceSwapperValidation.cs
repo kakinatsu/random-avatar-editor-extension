@@ -550,7 +550,7 @@ public static class AnimationClipReferenceSwapperValidation
                 AssetDatabase.CreateAsset(other, Folder + "/OtherSource.anim");
                 Selection.activeObject = other;
                 Assert(ReferenceSwapperWindow.CanOpenSelectedClip(), "clip context disabled");
-                Assert(EditorApplication.ExecuteMenuItem("Assets/Kakinatsu Unity Tools/AnimationClip の参照先をスワップする君"), "context command not registered");
+                Assert(EditorApplication.ExecuteMenuItem("Assets/アバター改変ツール詰め合わせ/AnimationClipの参照先を変える…"), "context command not registered");
                 var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                 Assert((AnimationClip)typeof(ReferenceSwapperWindow).GetField("source", flags).GetValue(window) == other, "context retained previous clip");
             });

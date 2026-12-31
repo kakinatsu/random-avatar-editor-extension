@@ -112,7 +112,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
 
     internal static class AdjusterMenu
     {
-        private const string Label = "kakinatsu/Skinned Mesh Adjuster/衣装の小物だけ動かすくんを追加";
+        private const string Label = "アバター改変ツール詰め合わせ/小物を動かす";
         [MenuItem("CONTEXT/SkinnedMeshRenderer/" + Label)]
         private static void AddContext(MenuCommand command)
         {
@@ -123,7 +123,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
         private static void Add(GameObject[] objects)
         {
             AdjusterOperations.AddMany(objects, out var reason);
-            if (reason != null) EditorUtility.DisplayDialog("衣装の小物だけ動かすくん", reason, "閉じる");
+            if (reason != null) EditorUtility.DisplayDialog("小物を動かすくん", reason, "閉じる");
         }
     }
 }

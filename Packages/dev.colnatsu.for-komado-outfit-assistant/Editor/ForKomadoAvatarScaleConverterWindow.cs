@@ -86,7 +86,16 @@ namespace ForKomadoTools.AvatarScale.Editor
         private static readonly Color32 MenuAccent = new(91, 158, 211, 255);
         private static readonly Color32 QuickSetupAccent = new(196, 112, 210, 255);
 
-        [MenuItem("GameObject/COLCOLCOLCOL/for こまど お着替えアシストで設定", false, 1000)]
+        private const string MenuRoot = "GameObject/アバター改変ツール詰め合わせ/";
+        private const string AllInOneMenu = MenuRoot + "衣装をまとめて設定（for こまど お着替えアシスト）…";
+        private const string ScaleMenu = MenuRoot + "衣装の大きさを合わせる（こまどアバター）";
+        private const string BlendshapeMenu = MenuRoot + "BlendShapeを衣装に同期する";
+        private const string OutfitMenuMenu = MenuRoot + "お着替えメニューを作る";
+
+        // 画面を出さずに右クリックから実行しているときの、ダイアログの題名
+        [System.NonSerialized] private string _contextTitle;
+
+        [MenuItem(AllInOneMenu, false, 10)]
         private static void OpenFromOutfitContext()
         {
             GameObject selected = Selection.activeGameObject;
@@ -103,13 +112,140 @@ namespace ForKomadoTools.AvatarScale.Editor
             window.ApplyContextSelection(outfitRoot, avatarRoot);
         }
 
-        [MenuItem("GameObject/COLCOLCOLCOL/for こまど お着替えアシストで設定", true)]
+        [MenuItem(AllInOneMenu, true)]
         private static bool ValidateOpenFromOutfitContext()
         {
             return TryResolveOutfitAndAvatar(
                 Selection.activeGameObject,
                 out _,
                 out _);
+        }
+
+        [MenuItem(ScaleMenu, false, 11)]
+        private static void AddScaleFromContext(MenuCommand command) =>
+            RunFromContext(command, "衣装の大きさを合わせる", window => window.AddScaleFromContext());
+
+        [MenuItem(BlendshapeMenu, false, 12)]
+        private static void SyncBlendshapesFromContext(MenuCommand command) =>
+            RunFromContext(command, "BlendShapeを衣装に同期する", window => window.SyncBlendshapesFromContext());
+
+        [MenuItem(OutfitMenuMenu, false, 13)]
+        private static void CreateOutfitMenuFromContext(MenuCommand command) =>
+            RunFromContext(command, "お着替えメニューを作る", window => window.CreateOutfitMenuFromContext());
+
+        [MenuItem(ScaleMenu, true)]
+        [MenuItem(BlendshapeMenu, true)]
+        [MenuItem(OutfitMenuMenu, true)]
+        private static bool ValidateRunFromContext() =>
+            !EditorApplication.isPlayingOrWillChangePlaymode && ValidateOpenFromOutfitContext();
+
+        /// <summary>画面を出さずに、まとめ画面と同じ処理を1つだけ実行する。</summary>
+        private static void RunFromContext(
+            MenuCommand command,
+            string title,
+            System.Action<ForKomadoAvatarScaleConverterWindow> action)
+        {
+            // Hierarchyの右クリックでは、選択した数だけ呼ばれる。最後に選んだ衣装だけを扱う
+            if (command.context != null && command.context != Selection.activeGameObject) return;
+            if (!TryResolveOutfitAndAvatar(Selection.activeGameObject, out GameObject outfitRoot, out GameObject avatarRoot)) return;
+
+            var window = CreateInstance<ForKomadoAvatarScaleConverterWindow>();
+            try
+            {
+                window._contextTitle = title;
+                window.ApplyContextSelection(outfitRoot, avatarRoot);
+                if (window.TryValidateScaleTarget(out string error)) action(window);
+                else window.ShowContextDialog(error);
+            }
+            finally
+            {
+                DestroyImmediate(window);
+            }
+        }
+
+        private void AddScaleFromContext()
+        {
+            var existing = _outfitRoot.GetComponent<ForKomadoAvatarScaleSettings>();
+            if (existing != null)
+            {
+                Selection.activeObject = existing;
+                ShowNotification(new GUIContent("設定済みです。Inspectorで変更できます"));
+                return;
+            }
+
+            bool sourceFound = DetectSourceAvatarFromOutfit();
+            bool targetFound = ForKomadoAvatarScaleTable.TryDetect(_targetAvatarRoot, out _);
+            // 見分けられないまま初期値で大きさを変えないように、等倍にしておく
+            if (!sourceFound) _sourceAvatar = _targetAvatar;
+            else if (!targetFound) _targetAvatar = _sourceAvatar;
+            AddOrUpdateSettings();
+            if (sourceFound && targetFound) return;
+
+            string missing = sourceFound ? "着せるアバター" : targetFound ? "元のアバター" : "元のアバターと着せるアバター";
+            ShowContextDialog(
+                $"{missing}を、名前から見分けられませんでした。\n" +
+                "大きさはまだ変わっていません。Inspectorで選んでください。\n\n" +
+                "こまどアバター専用の機能です。");
+        }
+
+        private void SyncBlendshapesFromContext()
+        {
+            if (!ForKomadoBreastBlendshapeSyncUtility.TryValidateAvatarPair(
+                    _outfitRoot, _targetAvatarRoot, _bodyRenderer, out string error))
+            {
+                ShowContextDialog(error);
+                return;
+            }
+
+            int targetCount = ForKomadoBreastBlendshapeSyncUtility
+                .FindOutfitTargets(_outfitRoot, _bodyRenderer, _targetAvatarRoot).Count;
+            int existingCount = _outfitRoot.GetComponentsInChildren<ModularAvatarBlendshapeSync>(true).Length;
+            if (targetCount == 0 && existingCount == 0)
+            {
+                ShowContextDialog("Bodyと衣装に、同じBlendShapeがありません。");
+                return;
+            }
+
+            // 一致するものが0件のときの確認は、RepairBreastBlendshapeSyncが出す
+            if (targetCount > 0 && existingCount > 0 && !EditorUtility.DisplayDialog(
+                    _contextTitle,
+                    "この衣装には、MA Blendshape Syncが付いています。\n" +
+                    "Bodyと一致するBlendShapeだけに揃えます。一致しない同期は、手で足したものも消えます。\n\n" +
+                    "この操作はUnityのUndoで元に戻せます。",
+                    "続ける",
+                    "キャンセル")) return;
+            RepairBreastBlendshapeSync(targetCount);
+        }
+
+        private void CreateOutfitMenuFromContext()
+        {
+            ForKomadoOutfitMenuMarker existing = ForKomadoOutfitMenuUtility.FindGeneratedMarker(_outfitRoot);
+            if (existing != null)
+            {
+                Selection.activeGameObject = existing.gameObject;
+                ShowContextDialog(
+                    "お着替えメニューは作成済みです。\n" +
+                    "作り直すときは、右クリックの「衣装をまとめて設定（for こまど お着替えアシスト）…」を使ってください。");
+                return;
+            }
+
+            string error = null;
+            if (!ForKomadoOutfitMenuUtility.IsAvatarMenuCreatorAvailable(out string packageError)) error = packageError;
+            else if (_selectedOutfitMenuObjects.Count == 0) error = "衣装に、表示を切り替えられるメッシュがありません。";
+            else if (_selectedOutfitMenuObjects.Count > 64)
+                error = "メッシュが64個を超えています。\n" +
+                        "右クリックの「衣装をまとめて設定（for こまど お着替えアシスト）…」で、対象を64個までに減らしてください。";
+            if (error != null) ShowContextDialog(error);
+            else CreateOrUpdateOutfitMenu();
+        }
+
+        private void ShowContextDialog(string message) => EditorUtility.DisplayDialog(_contextTitle, message, "OK");
+
+        // 右クリックから実行したときは画面がないので、Sceneビューに出す
+        private new void ShowNotification(GUIContent content)
+        {
+            if (_contextTitle == null) base.ShowNotification(content);
+            else if (SceneView.lastActiveSceneView != null) SceneView.lastActiveSceneView.ShowNotification(content);
         }
 
         private static ForKomadoAvatarScaleConverterWindow OpenWindow()
@@ -412,7 +548,7 @@ namespace ForKomadoTools.AvatarScale.Editor
                 DrawSectionTitle("♡  衣装オブジェクトから開いてください", TargetAccent);
                 DrawReadableMessage(
                     "Hierarchyでアバター配下の衣装オブジェクトを右クリックし、\n" +
-                    "COLCOLCOLCOL → for こまど お着替えアシストで設定\n" +
+                    "アバター改変ツール詰め合わせ → 衣装をまとめて設定（for こまど お着替えアシスト）…\n" +
                     "を選んで開き直してください。衣装とアバターは自動設定されます。",
                     MessageType.Info);
             }
@@ -422,7 +558,7 @@ namespace ForKomadoTools.AvatarScale.Editor
         {
             DrawSectionTitle("☆  まとめて設定", QuickSetupAccent);
             EditorGUILayout.LabelField(
-                "使う機能を選び、まとめて適用します。スケールOFFは既存のスケール設定を外します。",
+                "使う機能を選び、まとめて適用します。「大きさを合わせる」がOFFなら、付いている大きさの設定を外します。",
                 _wordWrappedMiniLabelStyle);
 
             using (new EditorGUILayout.HorizontalScope())
@@ -466,30 +602,34 @@ namespace ForKomadoTools.AvatarScale.Editor
                 DrawStatusBadge($"ON  {selectedCount}/12", selectedCount > 0 ? BadgeKind.Info : BadgeKind.Neutral);
             }
 
-            _quickAddScale = EditorGUILayout.ToggleLeft(
-                "自動スケール変換",
-                _quickAddScale,
-                _toggleStyle);
-            DrawCompactScaleSettings();
-
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField("着せる", _miniBoldLabelStyle);
             _quickSetupOutfit = EditorGUILayout.ToggleLeft(
                 "MA Setup Outfit（衣装セットアップ）",
                 _quickSetupOutfit,
                 _toggleStyle);
-
+            _quickAddScale = EditorGUILayout.ToggleLeft(
+                "大きさを合わせる",
+                _quickAddScale,
+                _toggleStyle);
+            DrawCompactScaleSettings();
             _quickAddBlendshapeSync = EditorGUILayout.ToggleLeft(
                 "BlendShape Sync 自動同期",
                 _quickAddBlendshapeSync,
                 _toggleStyle);
             _quickAddMaterialSettings = EditorGUILayout.ToggleLeft(
-                "影・輪郭線をBodyに合わせる",
+                "影・輪郭線を体に合わせる",
                 _quickAddMaterialSettings,
                 _toggleStyle);
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField("メニュー", _miniBoldLabelStyle);
             _quickAddOutfitMenu = EditorGUILayout.ToggleLeft(
-                "お着替えメニューの追加",
+                "お着替えメニューを作る",
                 _quickAddOutfitMenu,
                 _toggleStyle);
 
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField("軽くする", _miniBoldLabelStyle);
             DrawQuickOptimization();
             if (GUILayout.Button("まとめて設定を適用", _primaryButtonStyle))
             {
@@ -539,20 +679,20 @@ namespace ForKomadoTools.AvatarScale.Editor
                 if (!_quickAddScale)
                 {
                     EditorGUILayout.LabelField(
-                        "OFF：適用時に既存のスケール変換設定を外します。",
+                        "OFF：適用時に、付いている大きさの設定を外します。",
                         _wordWrappedMiniLabelStyle);
                     return;
                 }
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorGUILayout.LabelField("変換元", _miniLabelStyle, GUILayout.Width(42f));
+                    EditorGUILayout.LabelField("元のアバター", _miniLabelStyle, GUILayout.Width(70f));
                     _sourceAvatar = (ForKomadoAvatar)EditorGUILayout.EnumPopup(
                         _sourceAvatar,
                         _popupStyle,
                         GUILayout.MinWidth(72f));
                     EditorGUILayout.LabelField("→", _miniBoldLabelStyle, GUILayout.Width(15f));
-                    EditorGUILayout.LabelField("変換先", _miniLabelStyle, GUILayout.Width(42f));
+                    EditorGUILayout.LabelField("着せるアバター", _miniLabelStyle, GUILayout.Width(82f));
                     _targetAvatar = (ForKomadoAvatar)EditorGUILayout.EnumPopup(
                         _targetAvatar,
                         _popupStyle,
@@ -701,17 +841,17 @@ namespace ForKomadoTools.AvatarScale.Editor
             {
                 Undo.DestroyObjectImmediate(existing);
                 SceneView.RepaintAll();
-                ShowNotification(new GUIContent("スケール変換設定を削除しました"));
+                ShowNotification(new GUIContent("大きさの設定を外しました"));
             }
             else
             {
-                ShowNotification(new GUIContent("スケール変換なしで設定されています"));
+                ShowNotification(new GUIContent("大きさの設定は付いていません"));
             }
         }
 
         private void DrawMaterialSettings()
         {
-            DrawSectionTitle("◇  影・輪郭線をBodyに合わせる", MaterialAccent);
+            DrawSectionTitle("◇  影・輪郭線を体に合わせる", MaterialAccent);
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -903,7 +1043,7 @@ namespace ForKomadoTools.AvatarScale.Editor
 
         private void DrawOutfitMenuCreator()
         {
-            DrawSectionTitle("♢  お着替えメニューの追加", MenuAccent);
+            DrawSectionTitle("♢  お着替えメニューを作る", MenuAccent);
 
             bool packageAvailable =
                 ForKomadoOutfitMenuUtility.IsAvatarMenuCreatorAvailable(out string packageError);
@@ -1467,17 +1607,17 @@ namespace ForKomadoTools.AvatarScale.Editor
             }
         }
 
-        private void DetectSourceAvatarFromOutfit()
+        private bool DetectSourceAvatarFromOutfit()
         {
             if (_outfitRoot == null)
             {
-                return;
+                return false;
             }
 
             if (ForKomadoAvatarScaleTable.TryDetectText(_outfitRoot.name, out ForKomadoAvatar detected))
             {
                 _sourceAvatar = detected;
-                return;
+                return true;
             }
 
             GameObject prefabSource = PrefabUtility.GetCorrespondingObjectFromSource(_outfitRoot);
@@ -1485,13 +1625,13 @@ namespace ForKomadoTools.AvatarScale.Editor
                 ForKomadoAvatarScaleTable.TryDetectText(prefabSource.name, out detected))
             {
                 _sourceAvatar = detected;
-                return;
+                return true;
             }
 
             string prefabPath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(_outfitRoot);
             if (string.IsNullOrWhiteSpace(prefabPath))
             {
-                return;
+                return false;
             }
 
             string[] pathSegments = prefabPath.Split('/');
@@ -1500,9 +1640,11 @@ namespace ForKomadoTools.AvatarScale.Editor
                 if (ForKomadoAvatarScaleTable.TryDetectText(pathSegments[index], out detected))
                 {
                     _sourceAvatar = detected;
-                    return;
+                    return true;
                 }
             }
+
+            return false;
         }
 
         private void DetectTargetAvatarFromRoot()
@@ -1519,7 +1661,7 @@ namespace ForKomadoTools.AvatarScale.Editor
         {
             if (!TryValidateScaleTarget(out string validationError))
             {
-                EditorUtility.DisplayDialog("スケール変換", validationError, "OK");
+                EditorUtility.DisplayDialog("大きさを合わせる", validationError, "OK");
                 return;
             }
 
@@ -1536,14 +1678,14 @@ namespace ForKomadoTools.AvatarScale.Editor
             PrefabUtility.RecordPrefabInstancePropertyModifications(settings);
 
             Selection.activeObject = settings;
-            ShowNotification(new GUIContent($"非破壊設定 ×{settings.Multiplier:0.0000}"));
+            ShowNotification(new GUIContent($"大きさを合わせました ×{settings.Multiplier:0.0000}"));
         }
 
         private void AddOrUpdateMaterialSettings()
         {
             if (!TryValidateMaterialSettings(out string validationError))
             {
-                EditorUtility.DisplayDialog("影・輪郭線をBodyに合わせる", validationError, "OK");
+                EditorUtility.DisplayDialog("影・輪郭線を体に合わせる", validationError, "OK");
                 return;
             }
 
@@ -1656,7 +1798,7 @@ namespace ForKomadoTools.AvatarScale.Editor
 
             if (_targetAvatarRoot == null)
             {
-                errorMessage = "変換先アバターを設定してください。";
+                errorMessage = "着せるアバターを設定してください。";
                 return false;
             }
 
@@ -1686,7 +1828,7 @@ namespace ForKomadoTools.AvatarScale.Editor
             Transform detectedAvatarRoot = RuntimeUtil.FindAvatarInParents(_targetAvatarRoot.transform);
             if (detectedAvatarRoot == null || detectedAvatarRoot.gameObject != _targetAvatarRoot)
             {
-                errorMessage = "変換先アバターにはAvatar Descriptorが付いたルートを指定してください。";
+                errorMessage = "着せるアバターにはAvatar Descriptorが付いたルートを指定してください。";
                 return false;
             }
 
@@ -1695,7 +1837,7 @@ namespace ForKomadoTools.AvatarScale.Editor
                 outfitAvatarRoot == null ||
                 outfitAvatarRoot.gameObject != _targetAvatarRoot)
             {
-                errorMessage = "衣装ルートは変換先アバターの子階層から選んでください。";
+                errorMessage = "衣装ルートは着せるアバターの子階層から選んでください。";
                 return false;
             }
 

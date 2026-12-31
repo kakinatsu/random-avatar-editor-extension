@@ -17,7 +17,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
         {
             var settings = (Settings)target;
             EditorGUILayout.LabelField("衣装の小物だけ動かすくん", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("共有ボーンの小物・専用支線の複数ボーンに対応", EditorStyles.miniLabel);
+            EditorGUILayout.LabelField("元の衣装は変わりません", EditorStyles.miniLabel);
             using (new EditorGUI.DisabledScope(true)) EditorGUILayout.ObjectField("対象", settings.target, typeof(SkinnedMeshRenderer), true);
             if (!settings.target && settings.GetComponents<SkinnedMeshRenderer>().Length == 1 && GUILayout.Button("このGameObjectのSMRを設定"))
             {
@@ -27,7 +27,6 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
             }
             var analysis = AdjustmentAnalysis.EvaluateCached(settings);
             if (!analysis.supported) EditorGUILayout.HelpBox(analysis.reason, MessageType.Info);
-            else EditorGUILayout.LabelField("適用方式", analysis.reason);
             var previewIssue = AdjusterPreviewState.Issue(settings);
             if (!string.IsNullOrEmpty(previewIssue)) EditorGUILayout.HelpBox(previewIssue, MessageType.Warning);
             var active = AdjusterSession.Target == settings;
@@ -35,13 +34,13 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
             {
                 var color = GUI.backgroundColor;
                 if (active) GUI.backgroundColor = new Color(1, 0.35f, 0.35f);
-                if (GUILayout.Button(active ? "編集終了" : "編集", GUILayout.Height(32)))
+                if (GUILayout.Button(active ? "動かすのを終了" : "動かす", GUILayout.Height(32)))
                 { if (active) AdjusterSession.Exit(); else AdjusterSession.Start(settings); }
                 GUI.backgroundColor = color;
                 if (active)
                 {
                     EditorGUILayout.LabelField("W：移動　E：回転　R：拡縮", EditorStyles.miniLabel);
-                    if (GUILayout.Button("編集キャンセル", EditorStyles.miniButton)) AdjusterSession.CancelEdit();
+                    if (GUILayout.Button("動かす前に戻す", EditorStyles.miniButton)) AdjusterSession.CancelEdit();
                 }
                 EditorGUILayout.Space();
                 EditorGUI.BeginChangeCheck();

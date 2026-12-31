@@ -34,10 +34,10 @@ namespace FolderNameResolver
             AssetDatabase.importPackageCancelled += ImportCancelled;
         }
 
-        [MenuItem("Tools/Folder Name Resolver/接続状態")]
+        [MenuItem("Tools/アバター改変ツール詰め合わせ/フォルダ名を変えるくん/接続状態")]
         private static void Diagnostics()
         {
-            EditorUtility.DisplayDialog("Folder Name Resolver", unavailable ??
+            EditorUtility.DisplayDialog("フォルダ名を変えるくん", unavailable ??
                 "使用できます。\nAssets > Import Package > Custom Package でパッケージを開き、「フォルダ名を変更」を押してください。" +
                 (UnityImportBridge.IsTestedVersion ? "" : "\n\n" + UntestedNotice), "OK");
         }
@@ -50,7 +50,7 @@ namespace FolderNameResolver
             nextPoll = EditorApplication.timeSinceStartup + .2;
             if (bridge == null)
             {
-                if (!reported) { reported = true; Debug.LogWarning("[Folder Name Resolver] " + unavailable); }
+                if (!reported) { reported = true; Debug.LogWarning("[フォルダ名を変えるくん] " + unavailable); }
                 return;
             }
             EditorWindow window = null;
@@ -96,7 +96,7 @@ namespace FolderNameResolver
                 failedWindow = window;
                 failedItems = bridge.GetItems(window);
             }
-            Debug.LogError("[Folder Name Resolver] " + (modified ? "変更したインポートを中止しました。パッケージを開き直してください: " :
+            Debug.LogError("[フォルダ名を変えるくん] " + (modified ? "変更したインポートを中止しました。パッケージを開き直してください: " :
                 "インポート画面に接続できません。標準の機能だけで続けられます: ") + ex);
         }
 
@@ -108,7 +108,7 @@ namespace FolderNameResolver
             RememberClosedWindow();
             if (connection.Window && connection.Session.Modified)
             {
-                Debug.LogWarning("[Folder Name Resolver] スクリプトの再読込のため、編集中のインポートを中止しました。パッケージを開き直してください。");
+                Debug.LogWarning("[フォルダ名を変えるくん] スクリプトの再読込のため、編集中のインポートを中止しました。パッケージを開き直してください。");
                 connection.Window.Close();
             }
             Disconnect();

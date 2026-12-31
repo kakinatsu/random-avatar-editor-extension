@@ -39,7 +39,7 @@ namespace Kakinatsu.VirtualPivot.Editor
             {
                 DrawMainButton(active ? active : pivot);
                 if (IsActive(pivot, VirtualPivotMode.Use))
-                    EditorGUILayout.LabelField("W：移動 ／ E：回転　クリックで通常操作に戻ります", EditorStyles.wordWrappedMiniLabel);
+                    EditorGUILayout.LabelField("W：移動 ／ E：回転", EditorStyles.wordWrappedMiniLabel);
 
             }
 
@@ -50,7 +50,7 @@ namespace Kakinatsu.VirtualPivot.Editor
             {
                 bool editing = IsActive(pivot, VirtualPivotMode.Edit);
                 settingsExpanded = EditorGUILayout.Foldout(settingsExpanded,
-                    editing ? "仮想Pivotの設定（位置調整中）" : "仮想Pivotの設定", true);
+                    editing ? "回す中心を変える（調整中）" : "回す中心を変える", true);
                 if (settingsExpanded)
                 {
                     using (new EditorGUI.DisabledScope(multiple))
@@ -99,7 +99,7 @@ namespace Kakinatsu.VirtualPivot.Editor
                     style.normal.textColor = style.hover.textColor =
                         style.active.textColor = style.focused.textColor = Color.white;
                 }
-                if (GUILayout.Button(active ? "仮想Pivotで移動・回転中" : "仮想Pivotで移動・回転",
+                if (GUILayout.Button(active ? "動かすのを終了" : "動かす",
                     style, GUILayout.Height(34), GUILayout.ExpandWidth(true)))
                     ToggleMode(pivot, VirtualPivotMode.Use);
             }

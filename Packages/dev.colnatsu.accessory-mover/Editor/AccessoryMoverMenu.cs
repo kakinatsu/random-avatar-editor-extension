@@ -10,9 +10,9 @@ namespace Kakinatsu.AccessoryMover.Editor
 {
     internal static class AccessoryMoverMenu
     {
-        internal const string Menu = "GameObject/kakinatsu/小物を動かすくんを追加";
+        internal const string Menu = "GameObject/アバター改変ツール詰め合わせ/小物を動かす";
 
-        [MenuItem(Menu, false, 10)]
+        [MenuItem(Menu, false, 25)]
         private static void Add(MenuCommand command)
         {
             // Hierarchyの右クリックでは、選択した数だけ呼ばれる。1回で全部に付けるので、2回目からは何もしない

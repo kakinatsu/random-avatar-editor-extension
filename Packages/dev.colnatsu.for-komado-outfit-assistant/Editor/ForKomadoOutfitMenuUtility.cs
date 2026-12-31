@@ -503,7 +503,7 @@ namespace ForKomadoTools.AvatarScale.Editor
         {
             if (avatarRoot == null)
             {
-                throw new InvalidOperationException("変換先アバターを設定してください。");
+                throw new InvalidOperationException("着せるアバターを設定してください。");
             }
 
             if (outfitRoot == null)
@@ -521,7 +521,7 @@ namespace ForKomadoTools.AvatarScale.Editor
             if (outfitRoot == avatarRoot || !outfitRoot.transform.IsChildOf(avatarRoot.transform))
             {
                 throw new InvalidOperationException(
-                    "衣装ルートは変換先アバターの子階層から選んでください。");
+                    "衣装ルートは着せるアバターの子階層から選んでください。");
             }
 
             if (selectedTargets == null || selectedTargets.Count == 0)

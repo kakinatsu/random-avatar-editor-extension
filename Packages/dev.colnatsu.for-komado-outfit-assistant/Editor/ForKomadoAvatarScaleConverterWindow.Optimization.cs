@@ -56,7 +56,7 @@ namespace ForKomadoTools.AvatarScale.Editor
             }
             using (new EditorGUILayout.HorizontalScope())
             {
-                _quickOptimizationEnabled = EditorGUILayout.ToggleLeft("軽量化一括適用", _quickOptimizationEnabled, _toggleStyle);
+                _quickOptimizationEnabled = EditorGUILayout.ToggleLeft("まとめて軽くする", _quickOptimizationEnabled, _toggleStyle);
                 _showQuickOptimizationList = GUILayout.Toggle(_showQuickOptimizationList,
                     _showQuickOptimizationList ? "▲ 詳細一覧" : "▼ 詳細一覧", _secondaryButtonStyle, GUILayout.Width(100f));
             }

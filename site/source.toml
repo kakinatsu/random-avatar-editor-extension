@@ -4,7 +4,7 @@
 # id と url を変えると、登録済みの利用者に更新が届かなくなる。
 [listing]
 id     = "io.github.kakinatsu.random-avatar-editor-extension"
-name   = "アバター改変ツール詰め合わせ"
+name   = "VRCアバター改変ツール詰め合わせ"
 url    = "https://kakinatsu.github.io/random-avatar-editor-extension/index.json"
 author = "柿栖なつ・こるこると"
 

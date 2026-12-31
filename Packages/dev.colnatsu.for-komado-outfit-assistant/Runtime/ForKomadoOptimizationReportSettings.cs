@@ -3,6 +3,6 @@ using UnityEngine;
 namespace ForKomadoTools.AvatarScale
 {
     [DisallowMultipleComponent]
-    [AddComponentMenu("COLCOLCOLCOL/for こまど 軽量化レポート")]
+    [AddComponentMenu("アバター改変ツール詰め合わせ/for こまど 軽量化レポート")]
     public sealed class ForKomadoOptimizationReportSettings : MonoBehaviour, INDMFEditorOnly { }
 }
