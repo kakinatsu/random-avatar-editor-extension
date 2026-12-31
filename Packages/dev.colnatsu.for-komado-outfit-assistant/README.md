@@ -240,6 +240,18 @@ MatCapの影響が別のパーツに広がる事例も考慮し、MatCap／MatCa
 | Plum | 0.9512 | 1 | 1.061 |
 | Lime | 0.8965 | 0.9425 | 1 |
 
+## Prefabに保存した設定が読み込めないとき
+
+0.22.0-alpha.1以前で`影・輪郭線を体に合わせる`か`お着替えメニューを作る`を使い、Prefabに保存すると、Unityを開き直したあとに`Missing Script`と表示されます。設定した値はPrefabに残っているので、次の手順で戻せます。
+
+1. Prefabか、Sceneに置いたPrefabを選ぶ。
+2. Inspectorの上部に出る`Prefabの設定を元に戻す…`を押す。
+3. 書き換えるPrefabを確かめて、`元に戻す`を押す。
+
+Prefabファイルを書き換えるため、UnityのUndoでは戻せません。書き換える前のPrefabは、プロジェクトの`ForKomadoPrefabBackup`フォルダに残ります。取り消すときは、Unityを閉じ、このフォルダのPrefabで元のファイルを上書きしてください。
+
+`Missing Script`を削除したPrefabは、値も消えているため戻せません。設定し直してください。
+
 ## 注意
 
 - 衣装ルートは、衣装のArmature、メッシュ、PhysBoneなどをすべて含む一番上のGameObjectを指定してください。

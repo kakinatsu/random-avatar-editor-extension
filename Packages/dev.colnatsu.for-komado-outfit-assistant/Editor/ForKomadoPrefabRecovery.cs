@@ -1,0 +1,335 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+[assembly: InternalsVisibleTo("ForKomadoTools.AvatarScale.Tests.Editor")]
+
+namespace ForKomadoTools.AvatarScale.Editor
+{
+    /// <summary>
+    /// 0.22.0-alpha.1以前でPrefabに保存した設定を、読み込める状態に戻す。
+    /// Prefabには、スクリプトへの参照（m_Script）だけが空で保存され、設定した値は残っている。
+    /// </summary>
+    [InitializeOnLoad]
+    internal static class ForKomadoPrefabRecovery
+    {
+        internal const string BackupFolder = "ForKomadoPrefabBackup";
+        private const string Title = "Prefabに保存した設定を戻す";
+
+        internal sealed class Kind
+        {
+            public string Label;
+            public Type Type;
+            public string Guid;
+            public string[] Fields;
+        }
+
+        internal static readonly Kind Material = new()
+        {
+            Label = "影・輪郭線の設定",
+            Type = typeof(ForKomadoMaterialMatchSettings),
+            Guid = "a9f29605da7b4605a01b4c9a537d5e3b",
+            Fields = new[] { "bodyRenderer", "sourceMaterialIndex", "copyShadow", "copyOutline", "targetMaterials" }
+        };
+
+        internal static readonly Kind Menu = new()
+        {
+            Label = "お着替えメニューの管理情報",
+            Type = typeof(ForKomadoOutfitMenuMarker),
+            Guid = "fa804bb1f4a14b76b6f27c6d28e92c38",
+            Fields = new[] { "outfitRoot", "avatarRoot", "iconAssetFolder", "generatedTargets", "generatedCreators" }
+        };
+
+        internal sealed class Item
+        {
+            public string Path;
+            public long FileId;
+            public Kind Kind;
+            // 設定し直したものが別にある。戻すと2つになるので、戻さない
+            public bool Replaced;
+        }
+
+        // どのバイトも変えずに書き戻すため、1バイトを1文字として読む。探す文字列はASCIIだけ
+        private static readonly Encoding Bytes = Encoding.GetEncoding(28591);
+        private static readonly Regex Document = new(@"^--- !u!114 &(-?\d+)[^\n]*\n(?:(?!--- )[^\n]*(?:\n|\z))*", RegexOptions.Multiline);
+        private static readonly Regex EmptyScript = new(@"^  m_Script: \{fileID: 0\}", RegexOptions.Multiline);
+
+        private static readonly Dictionary<int, List<Item>> Cache = new();
+
+        static ForKomadoPrefabRecovery()
+        {
+            // Missing Scriptの表示は変えられないので、それが付いたオブジェクトのInspectorの上部に出す
+            UnityEditor.Editor.finishedDefaultHeaderGUI += editor =>
+            {
+                if (editor.targets.Length == 1 && editor.target is GameObject gameObject) DrawNotice(gameObject);
+            };
+            EditorApplication.hierarchyChanged += Cache.Clear;
+            EditorApplication.projectChanged += Cache.Clear;
+        }
+
+        internal static void DrawNotice(GameObject gameObject)
+        {
+            if (gameObject == null || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (!Cache.TryGetValue(gameObject.GetInstanceID(), out List<Item> items))
+            {
+                // LayoutとRepaintで表示の数を変えないため、調べるのはLayoutのときだけ
+                if (Event.current.type != EventType.Layout) return;
+                Cache[gameObject.GetInstanceID()] = items = Find(gameObject);
+            }
+
+            List<Item> restorable = items.Where(item => !item.Replaced).ToList();
+            if (restorable.Count > 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "for こまど お着替えアシスト: 前のバージョンの不具合で、Prefabに保存した設定を読み込めなくなっています。\n" +
+                    $"対象: {Labels(restorable)}\n" +
+                    "設定した値はPrefabに残っているので、元に戻せます。",
+                    MessageType.Warning);
+                if (GUILayout.Button("Prefabの設定を元に戻す…"))
+                {
+                    ConfirmAndRestore(restorable);
+                    GUIUtility.ExitGUI();
+                }
+            }
+
+            List<Item> replaced = items.Where(item => item.Replaced).ToList();
+            if (replaced.Count > 0)
+            {
+                string cleanup = replaced.Any(item => item.Kind == Menu)
+                    ? "古いお着替えメニューは残っています。メニューが2つ並ぶので、使わないほうをオブジェクトごと削除してください。"
+                    : "このまま使えます。";
+                EditorGUILayout.HelpBox(
+                    "for こまど お着替えアシスト: 前のバージョンの不具合で読み込めなくなった設定が、Prefabに残っています。\n" +
+                    $"対象: {Labels(replaced)}\n" +
+                    $"設定し直したものが別にあります。{cleanup}\n" +
+                    "古いほうの値を使いたいときは、新しいほうを削除すると、元に戻すボタンが出ます。",
+                    MessageType.Info);
+            }
+        }
+
+        private static string Labels(IEnumerable<Item> items) =>
+            string.Join("、", items.Select(item => item.Kind.Label).Distinct());
+
+        private static void ConfirmAndRestore(List<Item> items)
+        {
+            string list = string.Join("\n", items
+                .GroupBy(item => item.Path)
+                .Select(file => $"{file.Key}\n　{Labels(file)}（{file.Count()}件）"));
+            if (!EditorUtility.DisplayDialog(
+                    Title,
+                    $"次のPrefabを書き換えて、設定を元の値で読み込めるようにします。\n\n{list}\n\n" +
+                    "Prefabのほかの内容は変わりません。このPrefabを使っているすべてのシーンに反映されます。\n\n" +
+                    "UnityのUndoでは戻せません。書き換える前のPrefabを、プロジェクトの" +
+                    $"「{BackupFolder}」フォルダに残します。",
+                    "元に戻す",
+                    "キャンセル")) return;
+
+            try
+            {
+                string backup = Restore(items);
+                EditorUtility.DisplayDialog(Title, $"設定を元に戻しました。\n\n書き換える前のPrefab:\n{backup}", "OK");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog(Title, $"設定を戻せませんでした。\n\n{exception.Message}", "OK");
+            }
+        }
+
+        /// <summary>選んだオブジェクトか、その下に、読み込めない設定があるPrefabを調べる。</summary>
+        internal static List<Item> Find(GameObject selected)
+        {
+            var items = new List<Item>();
+            var objects = new Dictionary<string, List<(long id, GameObject gameObject)>>();
+            foreach (Transform transform in selected.GetComponentsInChildren<Transform>(true))
+            {
+                GameObject current = transform.gameObject;
+                if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(current) == 0) continue;
+
+                PrefabStage stage = PrefabStageUtility.GetPrefabStage(current);
+                if (stage != null) Add(stage.assetPath, 0, current);
+                // Prefab VariantやPrefabの中のPrefabでは、どの段のPrefabに保存したかわからないので、元まで順に調べる
+                for (GameObject source = current; source != null; source = PrefabUtility.GetCorrespondingObjectFromSource(source))
+                {
+                    if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(source, out string _, out long id))
+                        Add(AssetDatabase.GetAssetPath(source), id, current);
+                }
+            }
+
+            foreach (KeyValuePair<string, List<(long id, GameObject gameObject)>> file in objects)
+            {
+                string text = ReadPrefab(file.Key);
+                if (text == null) continue;
+                foreach ((Match document, Kind kind) in BrokenDocuments(text))
+                {
+                    long owner = OwnerId(document.Value);
+                    items.Add(new Item
+                    {
+                        Path = file.Key,
+                        FileId = long.Parse(document.Groups[1].Value),
+                        Kind = kind,
+                        Replaced = IsReplacedInFile(text, document.Value, kind) ||
+                                   file.Value.Any(entry => entry.id == owner && IsReplaced(entry.gameObject, kind))
+                    });
+                }
+            }
+
+            return items;
+
+            void Add(string path, long id, GameObject gameObject)
+            {
+                // Packagesの中や、FBXなどは書き換えない
+                if (string.IsNullOrEmpty(path) || !path.StartsWith("Assets/", StringComparison.Ordinal) ||
+                    !path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)) return;
+                if (!objects.TryGetValue(path, out List<(long, GameObject)> list)) objects[path] = list = new List<(long, GameObject)>();
+                list.Add((id, gameObject));
+            }
+        }
+
+        private static bool IsReplaced(GameObject gameObject, Kind kind)
+        {
+            if (kind == Material) return gameObject.GetComponent<ForKomadoMaterialMatchSettings>() != null;
+            Transform outfit = gameObject.transform.parent;
+            return outfit != null && ForKomadoOutfitMenuUtility.FindGeneratedMarker(outfit.gameObject) != null;
+        }
+
+        // 設定し直したものが、同じPrefabの中に保存されているか
+        private static bool IsReplacedInFile(string text, string broken, Kind kind)
+        {
+            string key = kind == Material ? "m_GameObject" : "outfitRoot";
+            string value = Reference(broken, key);
+            return value != "0" && Document.Matches(text).Cast<Match>().Any(document =>
+                document.Value.Contains($"guid: {kind.Guid},") && Reference(document.Value, key) == value);
+        }
+
+        private static string Reference(string document, string key)
+        {
+            Match match = Regex.Match(document, $@"^  {key}: \{{fileID: (-?\d+)", RegexOptions.Multiline);
+            return match.Success ? match.Groups[1].Value : "0";
+        }
+
+        private static long OwnerId(string document) => long.Parse(Reference(document, "m_GameObject"));
+
+        private static IEnumerable<(Match document, Kind kind)> BrokenDocuments(string text)
+        {
+            foreach (Match document in Document.Matches(text))
+            {
+                if (!EmptyScript.IsMatch(document.Value)) continue;
+                // ほかのツールのMissing Scriptに触らないよう、保存された項目がすべて揃うものだけを扱う
+                Kind kind = new[] { Material, Menu }.FirstOrDefault(candidate => candidate.Fields.All(field =>
+                    Regex.IsMatch(document.Value, $"^  {field}:", RegexOptions.Multiline)));
+                if (kind != null) yield return (document, kind);
+            }
+        }
+
+        // テキスト形式でないPrefabは、値を安全に読み書きできないので扱わない
+        private static string ReadPrefab(string path)
+        {
+            if (!File.Exists(path)) return null;
+            string text = Bytes.GetString(File.ReadAllBytes(path));
+            return text.StartsWith("%YAML", StringComparison.Ordinal) ? text : null;
+        }
+
+        /// <summary>Prefabを書き換えて設定を戻し、控えを置いたフォルダを返す。失敗したら、すべて元のPrefabに戻す。</summary>
+        internal static string Restore(IReadOnlyCollection<Item> items)
+        {
+            var files = new List<(string path, byte[] original, byte[] repaired, List<Item> items)>();
+            foreach (IGrouping<string, Item> file in items.GroupBy(item => item.Path))
+            {
+                PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+                if (stage != null && stage.assetPath == file.Key && stage.scene.isDirty ||
+                    AssetDatabase.LoadAllAssetsAtPath(file.Key).Any(asset => asset != null && EditorUtility.IsDirty(asset)))
+                    throw new InvalidOperationException(
+                        $"保存していない変更があるため、Prefabを書き換えませんでした。保存するか取り消してから、もう一度実行してください。\n{file.Key}");
+
+                string text = ReadPrefab(file.Key) ??
+                              throw new InvalidOperationException($"Prefabを読み込めません。\n{file.Key}");
+                byte[] original = Bytes.GetBytes(text);
+                Dictionary<long, (Match document, Kind kind)> broken = BrokenDocuments(text)
+                    .ToDictionary(entry => long.Parse(entry.document.Groups[1].Value));
+                // 後ろから書き換えて、前の位置をずらさない
+                foreach (Item item in file.OrderByDescending(item => broken.TryGetValue(item.FileId, out var entry) ? entry.document.Index : -1))
+                {
+                    if (!broken.TryGetValue(item.FileId, out (Match document, Kind kind) entry))
+                        throw new InvalidOperationException($"Prefabの内容が変わっています。選び直してから、もう一度実行してください。\n{file.Key}");
+                    Match script = EmptyScript.Match(entry.document.Value);
+                    int start = entry.document.Index + script.Index;
+                    text = text.Substring(0, start) +
+                           $"  m_Script: {{fileID: 11500000, guid: {entry.kind.Guid}, type: 3}}" +
+                           text.Substring(start + script.Length);
+                }
+
+                files.Add((file.Key, original, Bytes.GetBytes(text), file.ToList()));
+            }
+
+            string backup = $"{BackupFolder}/{DateTime.Now:yyyyMMdd-HHmmss-fff}";
+            foreach (var file in files)
+            {
+                string copy = $"{backup}/{file.path}";
+                Directory.CreateDirectory(Path.GetDirectoryName(copy));
+                File.WriteAllBytes(copy, file.original);
+            }
+
+            var written = new List<(string path, byte[] original)>();
+            try
+            {
+                foreach (var file in files)
+                {
+                    written.Add((file.path, file.original));
+                    Write(file.path, file.repaired);
+                    foreach (Item item in file.items)
+                    {
+                        if (!IsLoaded(item))
+                            throw new InvalidOperationException($"{item.Kind.Label}を読み込めませんでした。\n{file.path}");
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                var failed = new List<string>();
+                foreach ((string path, byte[] original) in written)
+                {
+                    try
+                    {
+                        if (!File.ReadAllBytes(path).SequenceEqual(original)) Write(path, original);
+                    }
+                    catch (Exception rollback)
+                    {
+                        Debug.LogException(rollback);
+                        failed.Add(path);
+                    }
+                }
+
+                throw new InvalidOperationException(
+                    exception.Message + "\n\n" + (failed.Count == 0
+                        ? "Prefabは元のままです。"
+                        : $"元に戻せなかったPrefabがあります。「{backup}」にある控えで上書きしてください。\n{string.Join("\n", failed)}"),
+                    exception);
+            }
+            finally
+            {
+                Cache.Clear();
+            }
+
+            return backup;
+        }
+
+        private static void Write(string path, byte[] contents)
+        {
+            File.WriteAllBytes(path, contents);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+        }
+
+        private static bool IsLoaded(Item item) =>
+            AssetDatabase.LoadAllAssetsAtPath(item.Path).Any(asset =>
+                asset != null && asset.GetType() == item.Kind.Type &&
+                AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out string _, out long id) && id == item.FileId);
+    }
+}
