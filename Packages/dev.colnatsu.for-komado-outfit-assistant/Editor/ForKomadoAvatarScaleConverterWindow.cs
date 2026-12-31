@@ -1134,13 +1134,13 @@ namespace ForKomadoTools.AvatarScale.Editor
             }
 
             _generateOutfitMenuIcons = EditorGUILayout.ToggleLeft(
-                "アイコンを自動生成する（更新時は再生成）",
+                "アイコンを自動で付ける",
                 _generateOutfitMenuIcons,
                 _toggleStyle);
             EditorGUILayout.LabelField(
                 _generateOutfitMenuIcons
-                    ? "衣装全体と各項目のアイコンを自動で作成します"
-                    : "新規作成はアイコンなし／更新時は現在のアイコンを保持します",
+                    ? "アイコンが空の項目に、アップロードするときと再生するときに作って付けます（Inspectorでは空のままです）"
+                    : "自動では付けません。今付いているアイコンは残ります",
                 _wordWrappedMiniLabelStyle);
 
             ForKomadoOutfitMenuMarker existingMarker =
@@ -1153,7 +1153,7 @@ namespace ForKomadoTools.AvatarScale.Editor
                         : $"{_selectedOutfitMenuObjects.Count}項目を選択中",
                     existingMarker != null ? BadgeKind.Success : BadgeKind.Info);
                 DrawStatusBadge(
-                    _generateOutfitMenuIcons ? "アイコン生成 ON" : "アイコン生成 OFF",
+                    _generateOutfitMenuIcons ? "自動アイコン ON" : "自動アイコン OFF",
                     _generateOutfitMenuIcons ? BadgeKind.Info : BadgeKind.Neutral);
             }
 
@@ -1570,13 +1570,12 @@ namespace ForKomadoTools.AvatarScale.Editor
                     selectedTargets,
                     _generateOutfitMenuIcons);
                 RefreshOutfitMenuObjects(false);
-                string iconStatus = result.IconsGenerated ? "／アイコン生成済み" : "／アイコン自動生成なし";
+                string iconStatus = result.RendersIconsOnBuild ? "／アイコンはビルド時に付きます" : "";
                 ShowNotification(new GUIContent(
                     $"お着替えメニュー {result.ToggleCount}項目を作成しました{iconStatus}"));
                 Debug.Log(
                     $"[ForKomado Outfit] お着替えメニューを作成しました: " +
-                    $"{result.ToggleCount}項目 / Icons: " +
-                    $"{(result.IconsGenerated ? result.IconFolder : "自動生成なし")}",
+                    $"{result.ToggleCount}項目{iconStatus}",
                     result.MenuRoot);
                 return true;
             }
@@ -1597,20 +1596,37 @@ namespace ForKomadoTools.AvatarScale.Editor
                 return;
             }
 
-            int choice = EditorUtility.DisplayDialogComplex(
-                "生成したお着替えメニューを削除",
-                "ツールが生成したメニュー階層を削除します。\n" +
-                "自動生成アイコンも一緒に削除できます。\n\n" +
-                "Scene上の衣装メッシュは変更しません。",
-                "メニューとアイコンを削除",
-                "キャンセル",
-                "メニューだけ削除");
-            if (choice == 1)
+            bool deleteIcons = false;
+            if (string.IsNullOrEmpty(marker.IconAssetFolder))
             {
-                return;
+                if (!EditorUtility.DisplayDialog(
+                        "生成したお着替えメニューを削除",
+                        "ツールが生成したメニュー階層を削除します。\n\n" +
+                        "Scene上の衣装メッシュは変更しません。",
+                        "削除",
+                        "キャンセル"))
+                {
+                    return;
+                }
+            }
+            else
+            {
+                int choice = EditorUtility.DisplayDialogComplex(
+                    "生成したお着替えメニューを削除",
+                    "ツールが生成したメニュー階層を削除します。\n" +
+                    "以前のバージョンが保存したアイコンも、一緒に削除できます。\n\n" +
+                    "Scene上の衣装メッシュは変更しません。",
+                    "メニューとアイコンを削除",
+                    "キャンセル",
+                    "メニューだけ削除");
+                if (choice == 1)
+                {
+                    return;
+                }
+
+                deleteIcons = choice == 0;
             }
 
-            bool deleteIcons = choice == 0;
             if (ForKomadoOutfitMenuUtility.DeleteGeneratedMenu(_outfitRoot, deleteIcons))
             {
                 RefreshOutfitMenuObjects(true);

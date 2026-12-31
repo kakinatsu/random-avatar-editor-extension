@@ -13,6 +13,7 @@ namespace ForKomadoTools.AvatarScale
         [SerializeField] private string iconAssetFolder;
         [SerializeField] private List<GameObject> generatedTargets = new();
         [SerializeField] private List<GameObject> generatedCreators = new();
+        [SerializeField] private bool renderIconsOnBuild;
 
         public GameObject OutfitRoot
         {
@@ -30,6 +31,13 @@ namespace ForKomadoTools.AvatarScale
         {
             get => iconAssetFolder;
             set => iconAssetFolder = value;
+        }
+
+        // False for menus made before icons were rendered on build. They keep the icons saved in Assets.
+        public bool RenderIconsOnBuild
+        {
+            get => renderIconsOnBuild;
+            set => renderIconsOnBuild = value;
         }
 
         public List<GameObject> GeneratedTargets => generatedTargets ??= new List<GameObject>();

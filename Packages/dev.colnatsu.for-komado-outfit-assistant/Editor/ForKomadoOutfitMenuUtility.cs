@@ -18,19 +18,16 @@ namespace ForKomadoTools.AvatarScale.Editor
         public ForKomadoOutfitMenuResult(
             GameObject menuRoot,
             int toggleCount,
-            string iconFolder,
-            bool iconsGenerated)
+            bool rendersIconsOnBuild)
         {
             MenuRoot = menuRoot;
             ToggleCount = toggleCount;
-            IconFolder = iconFolder;
-            IconsGenerated = iconsGenerated;
+            RendersIconsOnBuild = rendersIconsOnBuild;
         }
 
         public GameObject MenuRoot { get; }
         public int ToggleCount { get; }
-        public string IconFolder { get; }
-        public bool IconsGenerated { get; }
+        public bool RendersIconsOnBuild { get; }
     }
 
     internal static class ForKomadoOutfitMenuUtility
@@ -42,7 +39,8 @@ namespace ForKomadoTools.AvatarScale.Editor
         private const string CreatorAssemblyName = "AvatarMenuCreatorForMA.Components";
         private const string ToggleTypeName = "net.narazaka.avatarmenucreator.ToggleType";
         private const string ToggleTypeAssemblyName = "AvatarMenuCreatorForMA.Core";
-        private const string GeneratedAssetRoot =
+        // Up to 0.22.0-alpha.3, icons were saved here. Existing menus still refer to them.
+        private const string SavedIconRoot =
             "Assets/COLCOLCOLCOL/for こまど お着替えアシスト Generated/Icons";
         private const int IconSize = 256;
         private const int IconInnerOutlinePixels = 4;
@@ -51,148 +49,6 @@ namespace ForKomadoTools.AvatarScale.Editor
         private static readonly Color IconRenderBackgroundColor = new(242f / 255f, 236f / 255f, 1f, 0f);
         private static readonly Color32 IconInnerOutlineColor = new(74, 52, 86, 255);
         private static readonly Color32 IconOuterOutlineColor = new(255, 255, 255, 255);
-
-        private sealed class IconAssetTransaction
-        {
-            private sealed class AssetBackup
-            {
-                public string AssetPath;
-                public string AbsolutePath;
-                public string AbsoluteMetaPath;
-                public bool AssetExisted;
-                public bool MetaExisted;
-                public byte[] AssetBytes;
-                public byte[] MetaBytes;
-            }
-
-            private readonly Dictionary<string, AssetBackup> _assetBackups =
-                new(StringComparer.Ordinal);
-            private readonly List<string> _createdFolders = new();
-            private bool _committed;
-
-            internal void CaptureBeforeWrite(string assetPath)
-            {
-                if (_committed || _assetBackups.ContainsKey(assetPath))
-                {
-                    return;
-                }
-
-                string absolutePath = Path.GetFullPath(assetPath);
-                string absoluteMetaPath = absolutePath + ".meta";
-                bool assetExisted = File.Exists(absolutePath);
-                bool metaExisted = File.Exists(absoluteMetaPath);
-                _assetBackups.Add(assetPath, new AssetBackup
-                {
-                    AssetPath = assetPath,
-                    AbsolutePath = absolutePath,
-                    AbsoluteMetaPath = absoluteMetaPath,
-                    AssetExisted = assetExisted,
-                    MetaExisted = metaExisted,
-                    AssetBytes = assetExisted ? File.ReadAllBytes(absolutePath) : null,
-                    MetaBytes = metaExisted ? File.ReadAllBytes(absoluteMetaPath) : null
-                });
-            }
-
-            internal void RegisterCreatedFolder(string assetPath)
-            {
-                if (!_committed && !_createdFolders.Contains(assetPath))
-                {
-                    _createdFolders.Add(assetPath);
-                }
-            }
-
-            internal void Commit()
-            {
-                _committed = true;
-                _assetBackups.Clear();
-                _createdFolders.Clear();
-            }
-
-            internal void Rollback()
-            {
-                if (_committed)
-                {
-                    return;
-                }
-
-                foreach (AssetBackup backup in _assetBackups.Values.Reverse())
-                {
-                    try
-                    {
-                        if (backup.AssetExisted)
-                        {
-                            File.WriteAllBytes(backup.AbsolutePath, backup.AssetBytes);
-                            RestoreMetaFile(backup);
-                            AssetDatabase.ImportAsset(
-                                backup.AssetPath,
-                                ImportAssetOptions.ForceSynchronousImport |
-                                ImportAssetOptions.ForceUpdate);
-                        }
-                        else
-                        {
-                            if (!AssetDatabase.DeleteAsset(backup.AssetPath))
-                            {
-                                DeleteFileIfPresent(backup.AbsolutePath);
-                                DeleteFileIfPresent(backup.AbsoluteMetaPath);
-                            }
-                        }
-                    }
-                    catch (Exception exception)
-                    {
-                        Debug.LogError(
-                            $"生成アイコンを元に戻せませんでした: {backup.AssetPath}\n{exception}");
-                    }
-                }
-
-                for (int index = _createdFolders.Count - 1; index >= 0; index--)
-                {
-                    string folder = _createdFolders[index];
-                    try
-                    {
-                        if (AssetDatabase.IsValidFolder(folder))
-                        {
-                            AssetDatabase.DeleteAsset(folder);
-                        }
-                    }
-                    catch (Exception exception)
-                    {
-                        Debug.LogError($"生成アイコン用フォルダーを元に戻せませんでした: {folder}\n{exception}");
-                    }
-                }
-
-                try
-                {
-                    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-                }
-                catch (Exception exception)
-                {
-                    Debug.LogError($"生成アイコン復元後のAssetDatabase更新に失敗しました:\n{exception}");
-                }
-
-                _assetBackups.Clear();
-                _createdFolders.Clear();
-            }
-
-            private static void RestoreMetaFile(AssetBackup backup)
-            {
-                if (backup.MetaExisted)
-                {
-                    File.WriteAllBytes(backup.AbsoluteMetaPath, backup.MetaBytes);
-                }
-                else
-                {
-                    DeleteFileIfPresent(backup.AbsoluteMetaPath);
-                }
-            }
-
-            private static void DeleteFileIfPresent(string path)
-            {
-                if (File.Exists(path))
-                {
-                    File.Delete(path);
-                }
-            }
-        }
 
         internal static bool IsAvatarMenuCreatorAvailable(out string errorMessage)
         {
@@ -254,7 +110,7 @@ namespace ForKomadoTools.AvatarScale.Editor
             GameObject avatarRoot,
             GameObject outfitRoot,
             IReadOnlyList<GameObject> selectedTargets,
-            bool generateIcons)
+            bool renderIconsOnBuild)
         {
             ValidateTargets(avatarRoot, outfitRoot, selectedTargets);
             if (!IsAvatarMenuCreatorAvailable(out string packageError))
@@ -271,36 +127,14 @@ namespace ForKomadoTools.AvatarScale.Editor
                 creatorType);
             Dictionary<string, Texture2D> existingSubmenuIcons =
                 BuildExistingSubmenuIconMap(existingMarker);
-            string iconFolder = generateIcons
-                ? BuildIconFolder(avatarRoot, outfitRoot)
-                : existingMarker != null ? existingMarker.IconAssetFolder : null;
 
             Undo.IncrementCurrentGroup();
             int undoGroup = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Create ForKomado Outfit Menu");
-            var iconTransaction = new IconAssetTransaction();
             try
             {
-                List<GameObject> meshObjects = FindMeshObjects(
-                    outfitRoot,
-                    requireToggleable: false);
-                Texture2D parentIcon = null;
-                if (generateIcons)
-                {
-                    EnsureAssetFolder(iconFolder, iconTransaction);
-                    string parentIconPath = $"{iconFolder}/00_Outfit.png";
-                    parentIcon = GetOrCreateIcon(
-                        outfitRoot,
-                        meshObjects,
-                        parentIconPath,
-                        regenerate: true,
-                        includeDisabledRenderers: true,
-                        transaction: iconTransaction);
-                }
-                else
-                {
-                    existingSubmenuIcons.TryGetValue(MenuLabel, out parentIcon);
-                }
+                existingSubmenuIcons.TryGetValue(MenuLabel, out Texture2D parentIcon);
+                parentIcon = KeepIcon(parentIcon, renderIconsOnBuild);
 
                 var menuRoot = new GameObject(MenuRootObjectName + " [更新中]");
                 Undo.RegisterCreatedObjectUndo(menuRoot, "Create ForKomado Outfit Menu");
@@ -316,7 +150,8 @@ namespace ForKomadoTools.AvatarScale.Editor
                 ForKomadoOutfitMenuMarker marker = Undo.AddComponent<ForKomadoOutfitMenuMarker>(menuRoot);
                 marker.OutfitRoot = outfitRoot;
                 marker.AvatarRoot = avatarRoot;
-                marker.IconAssetFolder = iconFolder;
+                marker.IconAssetFolder = existingMarker != null ? existingMarker.IconAssetFolder : null;
+                marker.RenderIconsOnBuild = renderIconsOnBuild;
                 marker.GeneratedTargets.Clear();
                 marker.GeneratedCreators.Clear();
 
@@ -338,10 +173,9 @@ namespace ForKomadoTools.AvatarScale.Editor
 
                         ModularAvatarMenuItem pageItem = Undo.AddComponent<ModularAvatarMenuItem>(pageObject);
                         Texture2D pageIcon = parentIcon;
-                        if (!generateIcons &&
-                            existingSubmenuIcons.TryGetValue(pageObject.name, out Texture2D existingPageIcon))
+                        if (existingSubmenuIcons.TryGetValue(pageObject.name, out Texture2D existingPageIcon))
                         {
-                            pageIcon = existingPageIcon;
+                            pageIcon = KeepIcon(existingPageIcon, renderIconsOnBuild);
                         }
 
                         ConfigureSubmenuMenuItem(pageItem, pageObject.name, pageIcon);
@@ -356,19 +190,6 @@ namespace ForKomadoTools.AvatarScale.Editor
                         target.transform,
                         avatarRoot.transform);
                     string stableId = StableHash(targetPath);
-                    Texture2D icon = null;
-                    if (generateIcons)
-                    {
-                        string iconPath = $"{iconFolder}/{SanitizeFileName(target.name)}_{stableId}.png";
-                        icon = GetOrCreateIcon(
-                            outfitRoot,
-                            new[] { target },
-                            iconPath,
-                            regenerate: true,
-                            includeDisabledRenderers: false,
-                            transaction: iconTransaction);
-                    }
-
                     var toggleObject = new GameObject(target.name);
                     Undo.RegisterCreatedObjectUndo(toggleObject, "Create ForKomado Outfit Toggle");
                     Undo.SetTransformParent(
@@ -399,10 +220,9 @@ namespace ForKomadoTools.AvatarScale.Editor
                         toggleType,
                         targetPath,
                         target.activeInHierarchy,
-                        icon,
                         $"COLCOL_KOA_{stableId}",
                         preserveExistingSettings,
-                        generateIcons,
+                        renderIconsOnBuild,
                         previousTargetPath);
                     marker.GeneratedTargets.Add(target);
                     marker.GeneratedCreators.Add(toggleObject);
@@ -425,12 +245,10 @@ namespace ForKomadoTools.AvatarScale.Editor
 
                 Selection.activeGameObject = menuRoot;
                 EditorGUIUtility.PingObject(menuRoot);
-                iconTransaction.Commit();
                 return new ForKomadoOutfitMenuResult(
                     menuRoot,
                     selectedTargets.Count,
-                    iconFolder,
-                    generateIcons);
+                    renderIconsOnBuild);
             }
             catch
             {
@@ -443,7 +261,6 @@ namespace ForKomadoTools.AvatarScale.Editor
                     Debug.LogError($"お着替えメニューのScene変更を元に戻せませんでした:\n{exception}");
                 }
 
-                iconTransaction.Rollback();
                 throw;
             }
         }
@@ -478,7 +295,7 @@ namespace ForKomadoTools.AvatarScale.Editor
 
             try
             {
-                string rootPath = Path.GetFullPath(GeneratedAssetRoot)
+                string rootPath = Path.GetFullPath(SavedIconRoot)
                     .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                 string candidatePath = Path.GetFullPath(assetPath)
                     .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -742,6 +559,20 @@ namespace ForKomadoTools.AvatarScale.Editor
             return iconField?.GetValue(control) as Texture2D;
         }
 
+        private static void SetSubmenuIcon(ModularAvatarMenuItem menuItem, Texture2D icon)
+        {
+            Type menuItemType = menuItem.GetType();
+            object portableControl = menuItemType.GetProperty("PortableControl")?.GetValue(menuItem);
+            if (portableControl != null)
+            {
+                portableControl.GetType().GetProperty("Icon")?.SetValue(portableControl, icon);
+                return;
+            }
+
+            object control = menuItemType.GetField("Control")?.GetValue(menuItem);
+            control?.GetType().GetField("icon")?.SetValue(control, icon);
+        }
+
         private static bool TryGetToggleTargetPath(Component creator, out string targetPath)
         {
             targetPath = null;
@@ -772,10 +603,9 @@ namespace ForKomadoTools.AvatarScale.Editor
             Type toggleType,
             string targetPath,
             bool defaultVisible,
-            Texture2D icon,
             string parameterName,
             bool preserveExistingSettings,
-            bool replaceIcon,
+            bool renderIconsOnBuild,
             string previousTargetPath)
         {
             Undo.RecordObject(creator, "Configure AvatarMenuCreator Toggle");
@@ -796,11 +626,13 @@ namespace ForKomadoTools.AvatarScale.Editor
                 SetPublicField(avatarToggleMenu, "InternalParameter", false);
                 SetPublicField(avatarToggleMenu, "TransitionSeconds", 0f);
                 SetPublicField(avatarToggleMenu, "ToggleDefaultValue", defaultVisible);
-                SetPublicField(avatarToggleMenu, "ToggleIcon", icon);
             }
-            else if (replaceIcon)
+            else
             {
-                SetPublicField(avatarToggleMenu, "ToggleIcon", icon);
+                SetPublicField(
+                    avatarToggleMenu,
+                    "ToggleIcon",
+                    KeepIcon(GetToggleIcon(avatarToggleMenu), renderIconsOnBuild));
             }
 
             FieldInfo toggleObjectsField = avatarToggleMenu.GetType().GetField("ToggleObjects");
@@ -935,81 +767,109 @@ namespace ForKomadoTools.AvatarScale.Editor
                 ?.GetType(fullName, false);
         }
 
-        private static string BuildIconFolder(GameObject avatarRoot, GameObject outfitRoot)
+        // Icons are filled in on build only where they are empty, so icons set by hand always win.
+        private static Texture2D KeepIcon(Texture2D icon, bool renderIconsOnBuild)
         {
-            string avatarPath = avatarRoot.scene.path + "/" +
-                                avatarRoot.transform.GetSiblingIndex() + ":" + avatarRoot.name;
-            string outfitPath = AnimationUtility.CalculateTransformPath(
-                outfitRoot.transform,
-                avatarRoot.transform);
-            return $"{GeneratedAssetRoot}/" +
-                   $"{SanitizeFileName(outfitRoot.name)}_{StableHash(avatarPath + "/" + outfitPath)}";
+            return renderIconsOnBuild && icon != null &&
+                   AssetDatabase.GetAssetPath(icon).StartsWith(SavedIconRoot + "/", StringComparison.OrdinalIgnoreCase)
+                ? null
+                : icon;
         }
 
-        private static Texture2D GetOrCreateIcon(
-            GameObject outfitRoot,
-            IReadOnlyCollection<GameObject> visibleObjects,
-            string assetPath,
-            bool regenerate,
-            bool includeDisabledRenderers,
-            IconAssetTransaction transaction)
+        private static Texture2D GetToggleIcon(object avatarToggleMenu)
         {
-            Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
-            if (!regenerate && existing != null)
+            return avatarToggleMenu?.GetType().GetField("ToggleIcon")?.GetValue(avatarToggleMenu) as Texture2D;
+        }
+
+        internal static void RenderIconsForBuild(GameObject buildAvatarRoot)
+        {
+            foreach (ForKomadoOutfitMenuMarker marker in
+                     buildAvatarRoot.GetComponentsInChildren<ForKomadoOutfitMenuMarker>(true))
             {
-                return existing;
+                if (marker.RenderIconsOnBuild)
+                {
+                    RenderIconsForBuild(marker);
+                }
+            }
+        }
+
+        private static void RenderIconsForBuild(ForKomadoOutfitMenuMarker marker)
+        {
+            Type creatorType = FindType(CreatorTypeName, CreatorAssemblyName);
+            GameObject outfitRoot = marker.OutfitRoot != null
+                ? marker.OutfitRoot
+                : marker.transform.parent != null ? marker.transform.parent.gameObject : null;
+            if (creatorType == null || outfitRoot == null)
+            {
+                return;
             }
 
-            transaction.CaptureBeforeWrite(assetPath);
+            // The menu root and its pages share one icon of the whole outfit. Submenus the user added are left alone.
+            Texture2D outfitIcon = null;
+            foreach (ModularAvatarMenuItem menuItem in
+                     marker.GetComponentsInChildren<ModularAvatarMenuItem>(true))
+            {
+                bool generated = menuItem.gameObject == marker.gameObject ||
+                                 (menuItem.transform.parent == marker.transform &&
+                                  marker.GeneratedCreators.Any(creator =>
+                                      creator != null && creator.transform.parent == menuItem.transform));
+                if (!generated || GetSubmenuIcon(menuItem) != null)
+                {
+                    continue;
+                }
 
-            Texture2D rendered = null;
+                outfitIcon ??= CreateIcon(
+                    outfitRoot,
+                    FindMeshObjects(outfitRoot, requireToggleable: false),
+                    includeDisabledRenderers: true);
+                SetSubmenuIcon(menuItem, outfitIcon);
+            }
+
+            int count = Math.Min(marker.GeneratedTargets.Count, marker.GeneratedCreators.Count);
+            for (int index = 0; index < count; index++)
+            {
+                GameObject target = marker.GeneratedTargets[index];
+                GameObject creatorObject = marker.GeneratedCreators[index];
+                Component creator = creatorObject != null ? creatorObject.GetComponent(creatorType) : null;
+                object avatarToggleMenu = creator != null
+                    ? creatorType.GetField("AvatarToggleMenu")?.GetValue(creator)
+                    : null;
+                if (target == null || avatarToggleMenu == null || GetToggleIcon(avatarToggleMenu) != null)
+                {
+                    continue;
+                }
+
+                SetPublicField(
+                    avatarToggleMenu,
+                    "ToggleIcon",
+                    CreateIcon(outfitRoot, new[] { target }, includeDisabledRenderers: false));
+            }
+        }
+
+        // Modular Avatar compresses the icon for the build target when it assembles the menu.
+        private static Texture2D CreateIcon(
+            GameObject outfitRoot,
+            IReadOnlyCollection<GameObject> visibleObjects,
+            bool includeDisabledRenderers)
+        {
+            Texture2D icon = null;
             try
             {
-                rendered = RenderIcon(
-                    outfitRoot,
-                    visibleObjects,
-                    includeDisabledRenderers);
+                icon = RenderIcon(outfitRoot, visibleObjects, includeDisabledRenderers);
             }
             catch (Exception exception)
             {
                 Debug.LogWarning($"衣装アイコンの3D描画に失敗したため簡易アイコンを使用します: {exception.Message}");
             }
 
-            if (rendered == null)
+            if (icon == null)
             {
-                rendered = CreateFallbackIcon();
+                icon = CreateFallbackIcon();
             }
 
-            EnhanceGeneratedIcon(rendered);
-
-            try
-            {
-                byte[] png = rendered.EncodeToPNG();
-                string absolutePath = Path.GetFullPath(assetPath);
-                File.WriteAllBytes(absolutePath, png);
-            }
-            finally
-            {
-                Object.DestroyImmediate(rendered);
-            }
-
-            AssetDatabase.ImportAsset(
-                assetPath,
-                ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
-            if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
-            {
-                importer.textureType = TextureImporterType.Default;
-                importer.alphaIsTransparency = false;
-                importer.mipmapEnabled = false;
-                importer.sRGBTexture = true;
-                importer.npotScale = TextureImporterNPOTScale.None;
-                importer.maxTextureSize = IconSize;
-                importer.textureCompression = TextureImporterCompression.CompressedHQ;
-                importer.compressionQuality = 100;
-                importer.SaveAndReimport();
-            }
-
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+            EnhanceGeneratedIcon(icon);
+            icon.name = "お着替えアイコン";
+            return icon;
         }
 
         private static Texture2D RenderIcon(
@@ -1396,37 +1256,6 @@ namespace ForKomadoTools.AvatarScale.Editor
         private static bool IsFinite(Vector3 value)
         {
             return float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
-        }
-
-        private static void EnsureAssetFolder(string folder, IconAssetTransaction transaction)
-        {
-            string current = "Assets";
-            foreach (string segment in folder.Split('/').Skip(1))
-            {
-                string next = current + "/" + segment;
-                if (!AssetDatabase.IsValidFolder(next))
-                {
-                    string guid = AssetDatabase.CreateFolder(current, segment);
-                    if (string.IsNullOrWhiteSpace(guid))
-                    {
-                        throw new IOException($"生成アイコン用フォルダーを作成できませんでした: {next}");
-                    }
-
-                    transaction.RegisterCreatedFolder(next);
-                }
-
-                current = next;
-            }
-        }
-
-        private static string SanitizeFileName(string value)
-        {
-            char[] invalid = Path.GetInvalidFileNameChars();
-            string sanitized = new(value
-                .Where(character => !invalid.Contains(character) && character != '/' && character != '\\')
-                .Take(48)
-                .ToArray());
-            return string.IsNullOrWhiteSpace(sanitized) ? "Mesh" : sanitized.Trim();
         }
 
         private static string StableHash(string value)
