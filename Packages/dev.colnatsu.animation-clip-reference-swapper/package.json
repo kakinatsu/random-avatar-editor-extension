@@ -1,7 +1,7 @@
 {
   "name": "dev.colnatsu.animation-clip-reference-swapper",
   "displayName": "AnimationClipの参照先をスワップする君",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0",
   "unity": "2022.3",
   "description": "AnimationClipの参照先を、別のアバター用に書き換えます。",
   "author": {
