@@ -1,8 +1,10 @@
 using System;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace ForKomadoTools.AvatarScale.Tests
 {
@@ -46,6 +48,8 @@ namespace ForKomadoTools.AvatarScale.Tests
         public void UnknownNamesDoNotChangeSize(string avatar, string outfitName)
         {
             GameObject outfit = CreateOutfit(avatar, outfitName);
+            // 画面なしの実行では、案内のダイアログがAssertのログになる
+            if (Application.isBatchMode) LogAssert.Expect(LogType.Assert, new Regex("名前から見分けられませんでした"));
             Assert.IsTrue(EditorApplication.ExecuteMenuItem(ScaleMenu));
             Assert.AreEqual(1f, outfit.GetComponent<ForKomadoAvatarScaleSettings>().Multiplier);
         }
