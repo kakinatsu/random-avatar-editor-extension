@@ -1,9 +1,9 @@
 {
   "name": "dev.colnatsu.folder-name-resolver",
-  "displayName": "Folder Name Resolver",
-  "version": "0.4.0",
+  "displayName": "フォルダ名を変えるくん",
+  "version": "0.5.0-alpha.1",
   "unity": "2022.3",
-  "description": "unitypackageを取り込む前に、取り込み先のフォルダ名を変更できます。",
+  "description": "unitypackageを取り込むときに、フォルダ名を変えられます。",
   "author": {
     "name": "柿栖なつ"
   },

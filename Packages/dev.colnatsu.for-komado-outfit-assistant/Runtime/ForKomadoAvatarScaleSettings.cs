@@ -13,7 +13,7 @@ namespace ForKomadoTools.AvatarScale
     }
 
     [DisallowMultipleComponent]
-    [AddComponentMenu("COLCOLCOLCOL/for こまど お着替えアシスト設定")]
+    [AddComponentMenu("アバター改変ツール詰め合わせ/for こまど お着替えアシスト設定")]
     [HelpURL("https://modular-avatar.nadena.dev/docs/extending")]
     public sealed class ForKomadoAvatarScaleSettings : MonoBehaviour, INDMFEditorOnly
     {
@@ -36,7 +36,7 @@ namespace ForKomadoTools.AvatarScale
     }
 
     [DisallowMultipleComponent]
-    [AddComponentMenu("COLCOLCOLCOL/for こまどマテリアル影・輪郭線設定")]
+    [AddComponentMenu("アバター改変ツール詰め合わせ/for こまどマテリアル影・輪郭線設定")]
     public sealed class ForKomadoMaterialMatchSettings : MonoBehaviour, INDMFEditorOnly
     {
         [SerializeField] private SkinnedMeshRenderer bodyRenderer;

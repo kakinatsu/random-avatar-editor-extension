@@ -5,7 +5,7 @@
 ## 使い方
 
 1. Gesture Manager や Play Mode を終了した状態で、Hierarchy のアバタールートを選択します。複数選択にも対応します。
-2. 右クリックの **COLCOLCOLCOL → MA Floor Adjuster 自動設定**、または **Tools → COLCOLCOLCOL → MA Floor Adjuster 一括設定** を開きます。
+2. 右クリックの **アバター改変ツール詰め合わせ → MA Floor Adjuster 自動設定**、または **Tools → アバター改変ツール詰め合わせ → MA Floor Adjuster 一括設定** を開きます。
 3. 名前を確認し、**アバターに適用**を押します。結果欄に適用方式と件数が表示され、完了通知が出ます。
 4. 解除する場合は、対象を選択して **このツールの Floor Adjuster を解除** を押します。
 

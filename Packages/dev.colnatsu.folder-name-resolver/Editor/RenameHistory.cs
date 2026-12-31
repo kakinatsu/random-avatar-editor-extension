@@ -42,7 +42,7 @@ namespace FolderNameResolver
             catch (Exception ex)
             {
                 SessionState.EraseString(PendingKey);
-                Debug.LogWarning("[Folder Name Resolver] インポートの履歴を保存できません: " + ex.Message);
+                Debug.LogWarning("[フォルダ名を変えるくん] インポートの履歴を保存できません: " + ex.Message);
             }
         }
 
@@ -107,7 +107,7 @@ namespace FolderNameResolver
         private Vector2 scroll;
         private string before = "";
         private string after = "";
-        [MenuItem("Tools/Folder Name Resolver/リネーム履歴")]
+        [MenuItem("Tools/アバター改変ツール詰め合わせ/フォルダ名を変えるくん/リネーム履歴")]
         public static void Open() => GetWindow<RenameHistoryWindow>("リネーム履歴");
         private void OnEnable() { minSize = new Vector2(600, 420); Reload(); }
         private void OnFocus() => Reload();

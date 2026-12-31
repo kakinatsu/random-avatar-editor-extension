@@ -131,7 +131,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
             { input.error = "必要なボーン参照またはbindposeがありません。"; return input; }
             if (input.indices.Any(i => !AdjustmentMath.Finite(poses[i]))) { input.error = "bindposeの座標が不正です。"; return input; }
             input.bone = CommonBone(input.bones, input.indices);
-            if (!input.bone) { input.error = "小物のボーンに共通の支線がありません。"; return input; }
+            if (!input.bone) { input.error = "小物のボーンに共通の親がありません。"; return input; }
             if (context != null)
                 foreach (var i in input.indices) context.ObservePath(input.bones[i]).ToArray();
 
@@ -275,9 +275,9 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
                 indices.Any(i => !AdjustmentMath.Finite(correction * input.poses[i]))) return No("補正行列を有限の座標で表現できません。値を小さくしてください。");
             string Check(Transform root)
             {
-                if (renderer.transform.IsChildOf(root)) return "Renderer自身がボーン支線内にあります。";
+                if (renderer.transform.IsChildOf(root)) return "小物が、小物を動かすボーンの中にあります。";
                 if (input.humans.Any(h => h && h.IsChildOf(root))) return "Humanoid基本ボーンを維持します。";
-                if (input.renderers.Any(other => OtherRendererAffected(other, root))) return "同じ支線を使う別Rendererの表示を維持します。";
+                if (input.renderers.Any(other => OtherRendererAffected(other, root))) return "同じボーンを、別Rendererも使っています。";
                 foreach (var constraint in input.externalConstraints)
                 {
                     if (!(Component)constraint || !constraint.constraintActive || constraint.weight <= 0 || ((Component)constraint).transform.IsChildOf(root)) continue;
@@ -285,7 +285,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
                     {
                         var influence = constraint.GetSource(source);
                         if (influence.weight > 0 && influence.sourceTransform && influence.sourceTransform.IsChildOf(root))
-                            return "小物の支線を参照するConstraintが別のTransformを動かすため、元の支線を維持します。";
+                            return "小物のボーンを参照するConstraintが、別のオブジェクトを動かしています。";
                     }
                 }
                 foreach (var animation in input.animations)
@@ -301,7 +301,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
                 if (children.Length > 0 && children.All(c => Check(c) == null)) { result.movingRoots = children; problem = null; }
             }
             if (problem == null) return result;
-            if (!single) return No(problem + " この複数ボーン構成の独立補正は未対応です。直前の有効値を維持します。");
+            if (!single) return No(problem + " 複数のボーンで動く小物なので、この状態では動かせません。");
             result.application = AdjustmentApplication.IndependentMesh; result.reason = "独立補正（自動）"; result.independentReason = problem;
             return result;
         }

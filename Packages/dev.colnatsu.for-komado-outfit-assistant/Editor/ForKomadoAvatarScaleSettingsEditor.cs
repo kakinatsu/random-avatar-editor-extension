@@ -21,11 +21,11 @@ namespace ForKomadoTools.AvatarScale.Editor
             serializedObject.Update();
 
             EditorGUILayout.HelpBox(
-                "Scene上のTransformは変更しません。NDMF Previewでは代理Rendererへ表示し、ビルド時は複製アバターだけに倍率を適用します。",
+                "元の衣装は変わりません。大きさは、プレビューとアップロードするアバターにだけ反映します。",
                 MessageType.Info);
 
-            EditorGUILayout.PropertyField(_sourceAvatar, new GUIContent("変換元"));
-            EditorGUILayout.PropertyField(_targetAvatar, new GUIContent("変換先"));
+            EditorGUILayout.PropertyField(_sourceAvatar, new GUIContent("元のアバター"));
+            EditorGUILayout.PropertyField(_targetAvatar, new GUIContent("着せるアバター"));
 
             serializedObject.ApplyModifiedProperties();
 
@@ -58,7 +58,7 @@ namespace ForKomadoTools.AvatarScale.Editor
         {
             serializedObject.Update();
             EditorGUILayout.HelpBox(
-                "共有マテリアルは変更しません。NDMF Previewとビルド時の複製マテリアルにだけ、Bodyの影・輪郭線設定を反映します。",
+                "元のマテリアルは変わりません。Bodyの影・輪郭線の設定は、プレビューとアップロードするアバターにだけ反映します。",
                 MessageType.Info);
             EditorGUILayout.PropertyField(_bodyRenderer, new GUIContent("アバターBody"));
             EditorGUILayout.PropertyField(_sourceMaterialIndex, new GUIContent("Body Materialスロット"));

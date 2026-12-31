@@ -35,7 +35,7 @@ namespace Kakinatsu.UnityTools.AnimationClipReferenceSwapper
         private static readonly string[] Filters = { "要確認", "すべて", "変更あり" };
         private static readonly string[] Kinds = { "すべて", "オブジェクト", "ブレンドシェイプ" };
 
-        [MenuItem("Tools/Kakinatsu Unity Tools/AnimationClip の参照先をスワップする君")]
+        [MenuItem("Tools/アバター改変ツール詰め合わせ/AnimationClipの参照先を変える…")]
         internal static void Open()
         {
             var window = GetWindow<ReferenceSwapperWindow>("AnimationClip 参照先スワップ");
@@ -43,7 +43,7 @@ namespace Kakinatsu.UnityTools.AnimationClipReferenceSwapper
             if (window.position.width < 1000) window.position = new Rect(window.position.position, new Vector2(1100, 800));
             window.Show();
         }
-        private const string AssetMenu = "Assets/Kakinatsu Unity Tools/AnimationClip の参照先をスワップする君";
+        private const string AssetMenu = "Assets/アバター改変ツール詰め合わせ/AnimationClipの参照先を変える…";
         [MenuItem(AssetMenu, false, 2000)]
         internal static void OpenSelectedClip()
         {

@@ -1,5 +1,5 @@
 baseURL = "https://kakinatsu.github.io/random-avatar-editor-extension/"
-title = "アバター改変ツール詰め合わせ"
+title = "VRCアバター改変ツール詰め合わせ"
 defaultContentLanguage = "ja"
 enableRobotsTXT = true
 disableKinds = ["taxonomy", "term", "rss"]

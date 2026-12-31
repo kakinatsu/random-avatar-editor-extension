@@ -11,15 +11,15 @@ namespace Kakinatsu.VirtualPivot.Editor
         {
             reason = null;
             if (EditorApplication.isPlayingOrWillChangePlaymode)
-                reason = "Virtual Pivot is available in Edit Mode only.";
+                reason = "Play Modeを終了してから使ってください。";
             else if (!go || !go.scene.IsValid() || !go.scene.isLoaded || EditorUtility.IsPersistent(go))
-                reason = "Select GameObjects in a loaded scene. Prefab Assets are not supported.";
+                reason = "シーンに置いたものを選んでください。ProjectのPrefabには使えません。";
             else if (PrefabStageUtility.GetPrefabStage(go) != null)
-                reason = "Prefab Mode is not supported. Select an instance in the scene.";
+                reason = "Prefab Modeでは使えません。シーンに置いたものを選んでください。";
             else if ((go.hideFlags & HideFlags.NotEditable) != 0 || (go.transform.hideFlags & HideFlags.NotEditable) != 0)
-                reason = "This object is not editable.";
+                reason = "このオブジェクトは編集できません。";
             else if (Mathf.Abs(go.transform.localToWorldMatrix.determinant) < 1e-12f)
-                reason = "The Transform has a zero or near-zero scale. Restore its scale before editing the Pivot.";
+                reason = "Scaleが0か、0に近い値です。Scaleを戻してから使ってください。";
             return reason == null;
         }
 

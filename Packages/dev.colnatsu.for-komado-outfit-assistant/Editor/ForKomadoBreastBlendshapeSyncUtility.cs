@@ -209,7 +209,7 @@ namespace ForKomadoTools.AvatarScale.Editor
 
             if (avatarRoot == null)
             {
-                errorMessage = "変換先アバターが設定されていません。";
+                errorMessage = "着せるアバターが設定されていません。";
                 return false;
             }
 
@@ -221,7 +221,7 @@ namespace ForKomadoTools.AvatarScale.Editor
 
             if (outfitRoot == avatarRoot || !outfitRoot.transform.IsChildOf(avatarRoot.transform))
             {
-                errorMessage = "衣装ルートは変換先アバター直下、またはその子階層から選んでください。";
+                errorMessage = "衣装ルートは着せるアバター直下、またはその子階層から選んでください。";
                 return false;
             }
 
@@ -229,7 +229,7 @@ namespace ForKomadoTools.AvatarScale.Editor
                                        bodyRenderer.transform.IsChildOf(avatarRoot.transform);
             if (!bodyBelongsToAvatar || bodyRenderer.transform.IsChildOf(outfitRoot.transform))
             {
-                errorMessage = "Bodyと衣装ルートが同じ変換先アバターに属していません。";
+                errorMessage = "Bodyと衣装ルートが同じ着せるアバターに属していません。";
                 return false;
             }
 

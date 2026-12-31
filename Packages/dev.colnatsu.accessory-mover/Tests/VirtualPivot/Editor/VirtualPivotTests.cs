@@ -143,8 +143,8 @@ namespace Kakinatsu.VirtualPivot.Tests
         {
             Object.DestroyImmediate(pivot);
             int childCount = root.GetComponentsInChildren<Transform>(true).Length;
-            Assert.IsTrue(EditorApplication.ExecuteMenuItem("GameObject/kakinatsu/小物を動かすくんを追加"));
-            Assert.IsTrue(EditorApplication.ExecuteMenuItem("GameObject/kakinatsu/小物を動かすくんを追加"));
+            Assert.IsTrue(EditorApplication.ExecuteMenuItem("GameObject/アバター改変ツール詰め合わせ/小物を動かす"));
+            Assert.IsTrue(EditorApplication.ExecuteMenuItem("GameObject/アバター改変ツール詰め合わせ/小物を動かす"));
             Assert.AreEqual(1, item.GetComponents<VirtualPivot>().Length);
             Assert.AreEqual(childCount, root.GetComponentsInChildren<Transform>(true).Length);
             Assert.AreSame(root.transform, item.transform.parent);

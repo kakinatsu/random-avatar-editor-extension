@@ -21,10 +21,10 @@ namespace COLCOLCOLCOL.MAFloorAdjusterAuto.Editor
         private Vector2 _scroll;
         private string _report = "Hierarchy または Project でアバターを選択してください。";
 
-        [MenuItem("Tools/COLCOLCOLCOL/MA Floor Adjuster 一括設定")]
+        [MenuItem("Tools/アバター改変ツール詰め合わせ/MA Floor Adjuster 一括設定")]
         private static void Open() => GetWindow<MAFloorAdjusterBatchWindow>("MA Floor Adjuster 一括設定");
 
-        [MenuItem("GameObject/COLCOLCOLCOL/MA Floor Adjuster 自動設定", false, 49)]
+        [MenuItem("GameObject/アバター改変ツール詰め合わせ/MA Floor Adjuster 自動設定", false, 40)]
         private static void OpenFromAvatar(MenuCommand command)
         {
             var root = command.context as GameObject ?? Selection.activeGameObject;
@@ -35,7 +35,7 @@ namespace COLCOLCOLCOL.MAFloorAdjusterAuto.Editor
             Open();
         }
 
-        [MenuItem("GameObject/COLCOLCOLCOL/MA Floor Adjuster 自動設定", true)]
+        [MenuItem("GameObject/アバター改変ツール詰め合わせ/MA Floor Adjuster 自動設定", true)]
         private static bool ValidateOpenFromAvatar(MenuCommand command)
         {
             var root = command.context as GameObject ?? Selection.activeGameObject;
