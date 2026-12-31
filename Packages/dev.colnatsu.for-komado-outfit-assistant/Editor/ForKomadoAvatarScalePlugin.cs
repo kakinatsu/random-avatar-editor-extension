@@ -16,7 +16,11 @@ namespace ForKomadoTools.AvatarScale.Editor
         {
             InPhase(BuildPhase.Generating)
                 .BeforePlugin("nadena.dev.modular-avatar")
-                .Run("Apply non-destructive outfit settings", ApplySettings)
+                // Avatar Menu Creator reads the icons, so they have to be ready before it runs.
+                .Run("Render outfit menu icons",
+                    context => ForKomadoOutfitMenuUtility.RenderIconsForBuild(context.AvatarRootObject))
+                .BeforePlugin("net.narazaka.vrchat.avatar-menu-creater-for-ma")
+                .Then.Run("Apply non-destructive outfit settings", ApplySettings)
                 .PreviewingWith(
                     new ForKomadoAvatarScalePreview(),
                     new ForKomadoMaterialSettingsPreview());

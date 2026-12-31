@@ -25,10 +25,11 @@ python scripts/test_unity.py <プロジェクトのパス>
 
 最後に「合格」と出れば完了です。「不合格」なら、その上に失敗したテストか、ログの場所が出ます。`unity-test/` は消しても構いません。次の実行で作り直されますが、時間がかかります。
 
-次の2つは実行されないので、関係する変更をしたときは個別に確かめます。
+次の3つは実行されないので、関係する変更をしたときは個別に確かめます。
 
 - [画面の操作のテスト](#画面の操作のテスト)
 - Avatar Optimizerとの連携のテスト（渡したプロジェクトにAvatar Optimizerが入っていれば実行される）
+- 「for こまど」のアイコンのテスト（渡したプロジェクトにAvatarMenuCreatorForMAが入っていれば実行される）
 
 **AIは、`Unity.exe` を直接起動しないでください。** [Unityの利用規約](https://unity.com/legal/terms-of-service)（17.2(ff)、26条）は、AIからの利用を、Unity CLIなどUnityが指定した方法に限っています。
 
@@ -58,7 +59,7 @@ python scripts/test_unity.py <プロジェクトのパス>
 3. 「小物を動かすくん」では、プロジェクトの直下（`Assets` と同じ階層）に `SkinnedMeshAdjuster-P0-validation.txt` という空のファイルを作ります。普段のプロジェクトで誤って実行しないための目印で、ないと一部のテストが失敗します。
 4. Unityで **Window → General → Test Runner** を開き、**EditMode** の **Run All** を押します。Test Runnerがメニューになければ、Package ManagerでTest Frameworkを入れます。
 
-Modular AvatarやAvatar Optimizerとの連携のテストは、それらが入っていないとスキップされます。連携に関わる変更では、入れてから実行します。
+Modular Avatar、Avatar Optimizer、AvatarMenuCreatorForMAとの連携のテストは、それらが入っていないとスキップされます。連携に関わる変更では、入れてから実行します。
 
 `PreviewInvestigationTests` は手動専用の調査用で、**Run All** では実行されません。このうち `PhysBonePresenceAndChangedUpstreamHierarchy` は、失敗することが分かっています。
 
