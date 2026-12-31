@@ -229,6 +229,16 @@ namespace ForKomadoTools.AvatarScale.Editor
                 return;
             }
 
+            if (ForKomadoPrefabRecovery.Find(_outfitRoot).Any(item =>
+                    item.Kind == ForKomadoPrefabRecovery.Menu && item.CanRestore))
+            {
+                Selection.activeGameObject = _outfitRoot;
+                ShowContextDialog(
+                    "前に作ったお着替えメニューが、前のバージョンの不具合で読み込めなくなっています。\n" +
+                    "Inspectorの上部にある「Prefabの設定を元に戻す…」を押すと、また使えます。");
+                return;
+            }
+
             string error = null;
             if (!ForKomadoOutfitMenuUtility.IsAvatarMenuCreatorAvailable(out string packageError)) error = packageError;
             else if (_selectedOutfitMenuObjects.Count == 0) error = "衣装に、表示を切り替えられるメッシュがありません。";
@@ -462,6 +472,8 @@ namespace ForKomadoTools.AvatarScale.Editor
                         DrawContextRequiredNotice();
                         return;
                     }
+
+                    ForKomadoPrefabRecovery.DrawNotice(_outfitRoot);
 
                     EditorGUILayout.Space(7f);
                     using (new EditorGUILayout.VerticalScope(_sectionStyle))
