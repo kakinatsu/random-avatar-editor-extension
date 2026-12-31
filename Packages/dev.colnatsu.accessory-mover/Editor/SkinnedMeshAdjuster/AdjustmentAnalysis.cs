@@ -24,6 +24,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
         internal Transform[] movingRoots;
         internal AdjustmentApplication application;
         internal string independentReason;
+        internal Matrix4x4 correction; // In the space of bone.
 
         private sealed class RendererUse
         {
@@ -72,10 +73,10 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
         }
 
         // Builds always use fresh inputs. Editor callers explicitly opt into dependency tracking.
-        internal static AdjustmentAnalysis Evaluate(Settings settings, GameObject scope = null, bool validateAdjustment = true, Adjustment? candidate = null)
+        internal static AdjustmentAnalysis Evaluate(Settings settings, GameObject scope = null, bool validateAdjustment = true, Adjustment? candidate = null, BuildReferences references = null)
         {
             Invalidate(settings);
-            return EvaluateInputs(settings, ReadInputs(settings, scope, null), scope, validateAdjustment, candidate);
+            return EvaluateInputs(settings, ReadInputs(settings, scope, null), scope, validateAdjustment, candidate, references);
         }
 
         internal static AdjustmentAnalysis EvaluateCached(Settings settings, bool validateAdjustment = true, Adjustment? candidate = null, ComputeContext observer = null)
@@ -212,7 +213,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
             }
         }
 
-        private static Transform CommonBone(Transform[] bones, int[] indices)
+        internal static Transform CommonBone(Transform[] bones, int[] indices)
         {
             if (indices.Length == 0 || indices.Any(i => i < 0 || i >= bones.Length || !bones[i])) return null;
             var common = bones[indices[0]];
@@ -256,7 +257,7 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
             return used.OrderBy(i => i).ToArray();
         }
 
-        private static AdjustmentAnalysis EvaluateInputs(Settings settings, Inputs input, GameObject scope, bool validate, Adjustment? candidate)
+        private static AdjustmentAnalysis EvaluateInputs(Settings settings, Inputs input, GameObject scope, bool validate, Adjustment? candidate, BuildReferences references = null)
         {
             if (input.error != null) return No(input.error);
             var renderer = input.target; var indices = input.indices; var bones = input.bones; var bone = input.bone;
@@ -265,12 +266,17 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
             if (!bone || indices.Any(i => !bones[i] || bones[i].gameObject.scene != settings.gameObject.scene)) return No("必要なボーンがない、またはRendererと別のシーンにあります。");
             if (scope && (indices.Any(i => !bones[i].IsChildOf(scope.transform)) || (renderer.rootBone && !renderer.rootBone.IsChildOf(scope.transform)))) return No("ビルド用アバター外のボーン参照があります。");
             if (indices.Any(i => !Invertible(bones[i].localToWorldMatrix)) || !Invertible(AdjustmentMath.BoundsFrame(renderer).localToWorldMatrix) || !Invertible(bone.localToWorldMatrix)) return No("ボーンの座標が不正です。元TransformのScaleを確認してください。");
-            if (settings.pivotInitialized && settings.referenceBone != bone && !(scope && IsMaScaleProxy(bone, settings.referenceBone))) return No("参照ボーンが変更されています。設定を付け直して基準を初期化してください。");
+            var frame = Matrix4x4.identity;
+            var replaced = settings.pivotInitialized && settings.referenceBone != bone;
+            if (replaced && (references == null || !references.TryGetFrame(settings, out frame))) return No("参照ボーンが変更されています。設定を付け直して基準を初期化してください。");
             if (settings.pivotInitialized && !AdjustmentMath.Finite(settings.boneLocalPivot)) return No("保存された中心座標が不正です。");
             var single = indices.All(i => bones[i] == bone);
             var result = new AdjustmentAnalysis { supported = true, bone = bone, boneIndex = indices[0], weightedIndices = indices, singleBone = single,
                 application = AdjustmentApplication.ExistingBone, reason = "既存ボーン操作（自動）", movingRoots = new[] { bone } };
             var correction = AdjustmentMath.Matrix(value, settings.boneLocalPivot);
+            // The saved pivot and values are in the reference bone's space, not that of the bone which replaced it.
+            if (replaced) { var toBone = bone.worldToLocalMatrix * frame; correction = toBone * correction * toBone.inverse; }
+            result.correction = correction;
             if (!AdjustmentMath.Finite(correction) || !AdjustmentMath.Finite(bone.localToWorldMatrix * correction * bone.worldToLocalMatrix) ||
                 indices.Any(i => !AdjustmentMath.Finite(correction * input.poses[i]))) return No("補正行列を有限の座標で表現できません。値を小さくしてください。");
             string Check(Transform root)
@@ -305,11 +311,6 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Editor
             result.application = AdjustmentApplication.IndependentMesh; result.reason = "独立補正（自動）"; result.independentReason = problem;
             return result;
         }
-
-        // Modular Avatar's Scale Adjuster runs before us and rebinds renderers to a "ScaleProxy" child of the bone.
-        // The preview corrects in that proxy's space too, so the build must keep using it, not the original bone.
-        private static bool IsMaScaleProxy(Transform bone, Transform reference) => reference && bone.parent == reference &&
-            bone.name == "ScaleProxy" && bone.localPosition == Vector3.zero && bone.localRotation == Quaternion.identity;
 
         private static bool OtherRendererAffected(RendererUse other, Transform root)
         {

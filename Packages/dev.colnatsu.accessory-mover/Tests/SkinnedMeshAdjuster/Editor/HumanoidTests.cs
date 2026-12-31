@@ -2,10 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kakinatsu.SkinnedMeshAdjuster.Editor;
+using nadena.dev.ndmf;
+using nadena.dev.ndmf.platform;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using VRC.SDK3.Avatars.Components;
 using Object = UnityEngine.Object;
 using Settings = Kakinatsu.SkinnedMeshAdjuster.SkinnedMeshAdjuster;
 
@@ -70,7 +73,9 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Tests
         {
             AdjusterSession.Exit(); Selection.objects = Array.Empty<Object>(); Undo.ClearAll();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            if (mesh) Object.DestroyImmediate(mesh); if (human) Object.DestroyImmediate(human);
+            // A full NDMF build saves the unsaved assets its copy still refers to.
+            if (mesh && !EditorUtility.IsPersistent(mesh)) Object.DestroyImmediate(mesh);
+            if (human && !EditorUtility.IsPersistent(human)) Object.DestroyImmediate(human);
         }
         private static Vector3[] Bake(SkinnedMeshRenderer renderer)
         {
@@ -154,6 +159,78 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Tests
                 }
             }
             finally { Object.DestroyImmediate(proxy.gameObject); Object.DestroyImmediate(clone); }
+        }
+
+        // Dresses the avatar the way Modular Avatar's "Setup Outfit" does: the outfit has its own copy of the armature.
+        private Dictionary<HumanBodyBones, Transform> Outfit()
+        {
+            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("nadena.dev.modular_avatar.core.ModularAvatarMergeArmature")).FirstOrDefault(t => t != null);
+            if (type == null) Assert.Ignore("MA not installed");
+            var bones = new Dictionary<HumanBodyBones, Transform>();
+            var parent = new GameObject("Outfit").transform; parent.SetParent(avatar.transform, false);
+            hat.transform.SetParent(parent, false);
+            foreach (var bone in new[] { HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.Neck, HumanBodyBones.Head })
+            {
+                var copy = new GameObject(bone + ".1").transform; copy.SetParent(parent, false);
+                copy.localPosition = skeleton[bone].localPosition;
+                bones.Add(bone, copy); parent = copy;
+            }
+            var merge = new SerializedObject(bones[HumanBodyBones.Hips].gameObject.AddComponent(type));
+            merge.FindProperty("mergeTarget.referencePath").stringValue = "Hips"; merge.FindProperty("suffix").stringValue = ".1";
+            merge.FindProperty("LockMode").intValue = 1; // Not locked: keep the pose this test gives the outfit.
+            merge.ApplyModifiedPropertiesWithoutUndo();
+            avatar.AddComponent<VRCAvatarDescriptor>(); hat.rootBone = bones[HumanBodyBones.Hips];
+            return bones;
+        }
+        private void WearOn(params Transform[] bones)
+        {
+            hat.bones = bones; mesh.bindposes = bones.Select(b => b.worldToLocalMatrix * hat.transform.localToWorldMatrix).ToArray();
+            hat.localBounds = AdjustmentMath.TransformBounds(hat.rootBone.worldToLocalMatrix, mesh.bounds);
+        }
+        private void BuildsLikeEditor(Transform reference, HumanBodyBones follows)
+        {
+            Assert.IsTrue(AdjusterOperations.Set(settings, new Adjustment { position=new Vector3(0.1f, 0.03f, -0.02f), rotation=new Vector3(5, 20, 15), scale=Vector3.one * 1.25f }, out var reason), reason);
+            Assert.AreSame(reference, settings.referenceBone);
+            var world = reference.localToWorldMatrix * AdjustmentMath.Matrix(settings.adjustment, settings.boneLocalPivot) * reference.worldToLocalMatrix;
+            var expected = Bake(hat).Select(world.MultiplyPoint3x4).ToArray();
+            var basicBefore = skeleton.ToDictionary(pair => pair.Key, pair => pair.Value.localToWorldMatrix);
+            var clone = Object.Instantiate(avatar);
+            try
+            {
+                Assert.IsTrue(AvatarProcessor.ProcessAvatar(clone, AmbientPlatform.DefaultPlatform).Successful);
+                var built = clone.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name == "Hat");
+                Assert.Less(Error(Bake(built), expected), 0.0001f);
+                var animator = clone.GetComponent<Animator>();
+                foreach (var pair in basicBefore) Assert.IsTrue(AdjustmentMath.Near(pair.Value, animator.GetBoneTransform(pair.Key).localToWorldMatrix), pair.Key.ToString());
+                // The accessory must keep following the avatar's own bone.
+                var bone = animator.GetBoneTransform(follows); var before = bone.localToWorldMatrix;
+                bone.localRotation = Quaternion.Euler(20, -15, 10);
+                var motion = bone.localToWorldMatrix * before.inverse;
+                Assert.Less(Error(Bake(built), expected.Select(motion.MultiplyPoint3x4).ToArray()), 0.0001f);
+            }
+            finally { Object.DestroyImmediate(clone); }
+        }
+
+        [TestCase(HumanBodyBones.Neck, false)] [TestCase(HumanBodyBones.Neck, true)] [TestCase(HumanBodyBones.Hips, false)]
+        public void AccessoryOnBoneMergedByModularAvatarBuildsLikeEditor(HumanBodyBones bone, bool differentPose)
+        {
+            var outfit = Outfit();
+            // Outfit bones often have another orientation or scale than the avatar's.
+            if (differentPose) { outfit[bone].localRotation = Quaternion.Euler(8, 30, -12); outfit[bone].localScale = Vector3.one * 1.1f; }
+            WearOn(outfit[bone]);
+            BuildsLikeEditor(outfit[bone], bone);
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void BranchesBelowBoneMergedByModularAvatarBuildLikeEditor(bool differentPose)
+        {
+            var outfit = Outfit(); var head = outfit[HumanBodyBones.Head];
+            if (differentPose) { head.localRotation = Quaternion.Euler(8, 30, -12); head.localScale = Vector3.one * 1.1f; }
+            var left = new GameObject("Ribbon_Left").transform; left.SetParent(head, false); left.localPosition = Vector3.left * 0.12f;
+            var right = new GameObject("Ribbon_Right").transform; right.SetParent(head, false); right.localPosition = Vector3.right * 0.12f;
+            WearOn(left, right);
+            mesh.boneWeights = Enumerable.Repeat(new BoneWeight { boneIndex0=0, weight0=0.5f, boneIndex1=1, weight1=0.5f }, 3).ToArray();
+            BuildsLikeEditor(head, HumanBodyBones.Head);
         }
     }
 }
