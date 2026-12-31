@@ -13,14 +13,16 @@ namespace COLCOLCOLCOL.MAFloorAdjusterAuto
 {
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    
+    [AddComponentMenu("")] // 古いバージョンで適用したアバター用。今は適用時に取り除く
     public sealed class AutoMAFloorAdjuster : MonoBehaviour, IEditorOnly
     {
         [Tooltip("無効なオブジェクトや Renderer のメッシュも床位置の計算に含めます")]
         public bool includeInactiveMeshes;
 
 #if UNITY_EDITOR
-        private const string AppliedObjectName = "COLCOLCOLCOL Floor Adjuster";
+        private const string AppliedObjectName = "MA Floor Adjuster Auto";
+        // 1.2.0-alpha.1までの名前。適用済みのアバターを見分けるために残す
+        private const string OldAppliedObjectName = "COLCOLCOLCOL Floor Adjuster";
         [NonSerialized] private bool _queued;
 
         private void OnEnable() => QueueRecalculate();
@@ -250,7 +252,7 @@ namespace COLCOLCOLCOL.MAFloorAdjusterAuto
 
             Undo.IncrementCurrentGroup();
             var undoGroup = Undo.GetCurrentGroup();
-            Undo.SetCurrentGroupName("Apply COLCOLCOLCOL Floor Adjuster");
+            Undo.SetCurrentGroupName("Apply MA Floor Adjuster Auto");
             try
             {
                 if (target == null)
@@ -320,7 +322,8 @@ namespace COLCOLCOLCOL.MAFloorAdjusterAuto
                 if (candidate.GetComponentInParent<VRCAvatarDescriptor>(true) != avatar) continue;
                 var go = candidate.gameObject;
                 var legacy = go.GetComponent<AutoMAFloorAdjuster>() != null;
-                var namedAdjuster = candidate != avatar.transform && go.name == AppliedObjectName &&
+                var namedAdjuster = candidate != avatar.transform &&
+                    (go.name == AppliedObjectName || go.name == OldAppliedObjectName) &&
                     (go.GetComponent<ModularAvatarFloorAdjuster>() != null ||
                      (skeletalType != null && go.GetComponent(skeletalType) != null));
                 if (legacy || namedAdjuster) objects.Add(go);
@@ -348,7 +351,7 @@ namespace COLCOLCOLCOL.MAFloorAdjusterAuto
             var objects = GetToolObjects(avatar, skeletalType);
             Undo.IncrementCurrentGroup();
             var undoGroup = Undo.GetCurrentGroup();
-            Undo.SetCurrentGroupName("Remove COLCOLCOLCOL Floor Adjuster");
+            Undo.SetCurrentGroupName("Remove MA Floor Adjuster Auto");
             try
             {
                 foreach (var go in objects)

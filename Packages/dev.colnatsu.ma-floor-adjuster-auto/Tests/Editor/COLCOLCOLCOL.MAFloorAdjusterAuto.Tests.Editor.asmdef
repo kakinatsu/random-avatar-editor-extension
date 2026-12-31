@@ -1,0 +1,19 @@
+{
+  "name": "COLCOLCOLCOL.MAFloorAdjusterAuto.Tests.Editor",
+  "references": [
+    "COLCOLCOLCOL.MAFloorAdjusterAuto",
+    "nadena.dev.modular-avatar.core"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "VRCSDK3A.dll",
+    "VRCSDKBase.dll"
+  ],
+  "autoReferenced": false
+}
