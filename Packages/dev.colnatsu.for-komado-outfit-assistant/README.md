@@ -244,9 +244,10 @@ MatCapの影響が別のパーツに広がる事例も考慮し、MatCap／MatCa
 
 0.22.0-alpha.1以前で`影・輪郭線を体に合わせる`か`お着替えメニューを作る`を使い、Prefabに保存すると、Unityを開き直したあとに`Missing Script`と表示されます。設定した値はPrefabに残っているので、次の手順で戻せます。
 
-1. Prefabか、Sceneに置いたPrefabを選ぶ。
-2. Inspectorの上部に出る`Prefabの設定を元に戻す…`を押す。
-3. 書き換えるPrefabを確かめて、`元に戻す`を押す。
+1. そのPrefabを置いたSceneを開く。
+2. 確認の画面に出たPrefabを確かめて、`元に戻す`を押す。
+
+`あとで`を押したときや、Sceneに置いていないときは、Prefabを選び、Inspectorの上部の`Prefabの設定を元に戻す…`を押します。
 
 Prefabファイルを書き換えるため、UnityのUndoでは戻せません。書き換える前のPrefabは、プロジェクトの`ForKomadoPrefabBackup`フォルダに残ります。取り消すときは、Unityを閉じ、このフォルダのPrefabで元のファイルを上書きしてください。
 

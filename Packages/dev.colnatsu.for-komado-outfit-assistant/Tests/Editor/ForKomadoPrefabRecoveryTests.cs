@@ -136,6 +136,10 @@ namespace ForKomadoTools.AvatarScale.Tests
             Assert.IsTrue(ForKomadoPrefabRecovery.Find(instance).Single(item => item.Kind == ForKomadoPrefabRecovery.Material).Replaced);
             Assert.IsFalse(ForKomadoPrefabRecovery.Find(instance).Single(item => item.Kind == ForKomadoPrefabRecovery.Menu).Replaced);
 
+            // 同じPrefabを使う別のアバターが古いままでも、戻す対象にしない
+            Instantiate(path);
+            Assert.IsTrue(ForKomadoPrefabRecovery.FindInOpenScenes().Single(item => item.Kind == ForKomadoPrefabRecovery.Material).Replaced);
+
             var menu = new GameObject("New menu").AddComponent<ForKomadoOutfitMenuMarker>();
             menu.transform.SetParent(outfit);
             menu.OutfitRoot = outfit.gameObject;

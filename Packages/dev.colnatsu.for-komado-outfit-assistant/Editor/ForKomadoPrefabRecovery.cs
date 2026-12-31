@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [assembly: InternalsVisibleTo("ForKomadoTools.AvatarScale.Tests.Editor")]
 
@@ -26,6 +27,7 @@ namespace ForKomadoTools.AvatarScale.Editor
         internal sealed class Kind
         {
             public string Label;
+            public string Effect;
             public Type Type;
             public string Guid;
             public string[] Fields;
@@ -34,6 +36,7 @@ namespace ForKomadoTools.AvatarScale.Editor
         internal static readonly Kind Material = new()
         {
             Label = "影・輪郭線の設定",
+            Effect = "アップロードしても、体に合わせた影と輪郭線が、衣装に反映されません。",
             Type = typeof(ForKomadoMaterialMatchSettings),
             Guid = "a9f29605da7b4605a01b4c9a537d5e3b",
             Fields = new[] { "bodyRenderer", "sourceMaterialIndex", "copyShadow", "copyOutline", "targetMaterials" }
@@ -42,6 +45,7 @@ namespace ForKomadoTools.AvatarScale.Editor
         internal static readonly Kind Menu = new()
         {
             Label = "お着替えメニューの管理情報",
+            Effect = "メニューは使えますが、このツールから更新や削除ができません。",
             Type = typeof(ForKomadoOutfitMenuMarker),
             Guid = "fa804bb1f4a14b76b6f27c6d28e92c38",
             Fields = new[] { "outfitRoot", "avatarRoot", "iconAssetFolder", "generatedTargets", "generatedCreators" }
@@ -73,9 +77,34 @@ namespace ForKomadoTools.AvatarScale.Editor
             {
                 if (editor.targets.Length == 1 && editor.target is GameObject gameObject) DrawNotice(gameObject);
             };
+            // 更新履歴を読んでいない人も気づけるように、更新した直後と、シーンを開いたときに知らせる
+            EditorApplication.delayCall += OfferForOpenScenes;
+            EditorSceneManager.sceneOpened += (_, _) => EditorApplication.delayCall += OfferForOpenScenes;
             EditorApplication.hierarchyChanged += Cache.Clear;
             EditorApplication.projectChanged += Cache.Clear;
         }
+
+        private static void OfferForOpenScenes()
+        {
+            if (Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            List<Item> items = FindInOpenScenes().Where(item => item.CanRestore).ToList();
+            // 「あとで」を選んだPrefabは、Unityを開き直すまで聞かない
+            string key = $"{nameof(ForKomadoPrefabRecovery)}:{string.Join("|", items.Select(item => $"{item.Path}:{item.FileId}"))}";
+            if (items.Count == 0 || SessionState.GetBool(key, false)) return;
+            SessionState.SetBool(key, true);
+            ConfirmAndRestore(items);
+        }
+
+        internal static List<Item> FindInOpenScenes() =>
+            Enumerable.Range(0, SceneManager.sceneCount)
+                .Select(SceneManager.GetSceneAt)
+                .Where(scene => scene.isLoaded)
+                .SelectMany(scene => scene.GetRootGameObjects())
+                .SelectMany(Find)
+                .GroupBy(item => (item.Path, item.FileId, item.Kind))
+                // 同じPrefabを使うアバターのどれかで設定し直してあれば、戻さない
+                .Select(group => group.FirstOrDefault(item => item.Replaced) ?? group.First())
+                .ToList();
 
         internal static void DrawNotice(GameObject gameObject)
         {
@@ -92,8 +121,8 @@ namespace ForKomadoTools.AvatarScale.Editor
             {
                 EditorGUILayout.HelpBox(
                     "for こまど お着替えアシスト: 前のバージョンの不具合で、Prefabに保存した設定を読み込めなくなっています。\n" +
-                    $"対象: {Labels(restorable)}\n" +
-                    "設定した値はPrefabに残っているので、元に戻せます。",
+                    $"{Effects(restorable)}\n" +
+                    "設定した値は残っているので、下のボタンで元に戻せます。",
                     MessageType.Warning);
                 if (GUILayout.Button("Prefabの設定を元に戻す…"))
                 {
@@ -130,19 +159,25 @@ namespace ForKomadoTools.AvatarScale.Editor
         private static string Labels(IEnumerable<Item> items) =>
             string.Join("、", items.Select(item => item.Kind.Label).Distinct());
 
+        private static string Effects(IEnumerable<Item> items) =>
+            string.Join("\n", items.Select(item => item.Kind).Distinct().Select(kind => $"・{kind.Label}: {kind.Effect}"));
+
         private static void ConfirmAndRestore(List<Item> items)
         {
             string list = string.Join("\n", items
                 .GroupBy(item => item.Path)
-                .Select(file => $"{file.Key}\n　{Labels(file)}（{file.Count()}件）"));
+                .Select(file => file.Key));
             if (!EditorUtility.DisplayDialog(
                     Title,
-                    $"次のPrefabを書き換えて、設定を元の値で読み込めるようにします。\n\n{list}\n\n" +
-                    "Prefabのほかの内容は変わりません。このPrefabを使っているすべてのシーンに反映されます。\n\n" +
-                    "UnityのUndoでは戻せません。書き換える前のPrefabを、プロジェクトの" +
-                    $"「{BackupFolder}」フォルダに残します。",
+                    "「for こまど お着替えアシスト」で付けた設定が、前のバージョンの不具合で読み込めなくなっています。\n" +
+                    $"{Effects(items)}\n\n" +
+                    "設定した値は残っています。「元に戻す」を押すと、次のPrefabを書き換えて、元の値のまま使えるようにします。\n" +
+                    $"{list}\n\n" +
+                    "Prefabのほかの内容は変わりません。Undoでは戻せないので、書き換える前のPrefabを、プロジェクトの" +
+                    $"「{BackupFolder}」フォルダに残します。\n\n" +
+                    "あとで戻すときは、アバターか衣装を選ぶと、Inspectorの上部にボタンが出ます。",
                     "元に戻す",
-                    "キャンセル")) return;
+                    "あとで")) return;
 
             try
             {
