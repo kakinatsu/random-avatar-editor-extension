@@ -19,12 +19,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 const LanguageVersion UnityVersion = LanguageVersion.CSharp9;
 // #if の組み合わせは2のべき乗で増えるため、1ファイルで使えるシンボルの数に上限を置く
 const int MaxSymbols = 10;
-// クラス名とファイル名の不一致を、直るまで見逃すクラス。直したPRで、ここから消す
-var knownMismatches = new Dictionary<string, string>
-{
-    ["ForKomadoTools.AvatarScale.ForKomadoMaterialMatchSettings"] = "Issue #2",
-    ["ForKomadoTools.AvatarScale.ForKomadoOutfitMenuMarker"] = "Issue #2",
-};
 
 if (args.Length is not (1 or 2) || !Directory.Exists(args[0]))
 {
@@ -65,7 +59,7 @@ foreach (var file in files)
     }
 }
 
-foreach (var problem in FindComponentProblems(types, knownMismatches))
+foreach (var problem in FindComponentProblems(types.Values))
     problems.Add(problem);
 
 var current = SourceTree.Read(args[0]);
@@ -134,10 +128,10 @@ static string SimpleName(TypeSyntax type) => type switch
 };
 
 // DLLを読まないので、継承は型の名前だけでたどる。外部のパッケージのクラスを経由した継承は見つからない。
-static IEnumerable<string> FindComponentProblems(Dictionary<string, TypeInfo> types, Dictionary<string, string> knownMismatches)
+static IEnumerable<string> FindComponentProblems(IReadOnlyCollection<TypeInfo> types)
 {
-    var byName = types.Values.ToLookup(type => type.Name);
-    foreach (var (fullName, type) in types)
+    var byName = types.ToLookup(type => type.Name);
+    foreach (var type in types)
     {
         var ancestors = new HashSet<string>(StringComparer.Ordinal);
         var pending = new Stack<string>(type.Bases);
@@ -153,12 +147,8 @@ static IEnumerable<string> FindComponentProblems(Dictionary<string, TypeInfo> ty
             continue;
 
         var location = type.Locations.First();
-        var matches = type.Files.Any(file => Path.GetFileNameWithoutExtension(file) == type.Name);
-        var known = knownMismatches.TryGetValue(fullName, out var issue);
-        if (!matches && !known)
+        if (!type.Files.Any(file => Path.GetFileNameWithoutExtension(file) == type.Name))
             yield return $"{location}: MonoBehaviourの {type.Name} が、名前の違うファイルにあります。{type.Name}.cs に置いてください。";
-        if (matches && known)
-            yield return $"{location}: {type.Name} のファイル名は直っています。scripts/check_csharp/Program.cs の knownMismatches から消してください（{issue}）。";
         if (!ancestors.Contains("IEditorOnly") && !ancestors.Contains("INDMFEditorOnly"))
             yield return $"{location}: MonoBehaviourの {type.Name} に、IEditorOnly か INDMFEditorOnly が付いていません。";
     }

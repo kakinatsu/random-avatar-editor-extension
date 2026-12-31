@@ -1,7 +1,7 @@
 {
   "name": "dev.colnatsu.for-komado-outfit-assistant",
   "displayName": "for こまど お着替えアシスト",
-  "version": "0.22.0-alpha.1",
+  "version": "0.22.0-alpha.2",
   "unity": "2022.3",
   "description": "衣装の大きさ合わせ、お着替えメニュー作り、軽量化をまとめてできます。大きさ合わせだけは、こまどアバター専用です。",
   "author": {
