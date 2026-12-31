@@ -1,0 +1,17 @@
+{
+  "name": "Kakinatsu.ShapeChangerShortcut.Tests.Editor",
+  "references": [
+    "Kakinatsu.ShapeChangerShortcut.Editor",
+    "nadena.dev.ndmf.runtime",
+    "nadena.dev.modular-avatar.core",
+    "VRC.SDKBase",
+    "VRC.SDK3A"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

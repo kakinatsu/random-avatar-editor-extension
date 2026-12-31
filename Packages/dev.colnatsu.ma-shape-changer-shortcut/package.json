@@ -1,0 +1,16 @@
+{
+  "name": "dev.colnatsu.ma-shape-changer-shortcut",
+  "displayName": "MA Shape Changer ショートカット",
+  "version": "0.1.0-alpha.1",
+  "unity": "2022.3",
+  "description": "服を右クリックして、MA Shape Changerを手早く付けられます。Modular Avatar公式のツールではありません。",
+  "author": {
+    "name": "柿栖なつ"
+  },
+  "license": "SEE LICENSE IN LICENSE.md",
+  "licensesUrl": "https://github.com/kakinatsu/random-avatar-editor-extension/blob/main/LICENSE.md",
+  "vpmDependencies": {
+    "nadena.dev.modular-avatar": ">=1.13.1 <2.0.0-a",
+    "nadena.dev.ndmf": ">=1.11.0 <2.0.0-a"
+  }
+}
