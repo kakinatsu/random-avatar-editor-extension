@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using nadena.dev.ndmf;
 using UnityEngine;
 
@@ -33,91 +32,6 @@ namespace ForKomadoTools.AvatarScale
         }
 
         public float Multiplier => ForKomadoAvatarScaleTable.GetMultiplier(sourceAvatar, targetAvatar);
-    }
-
-    [DisallowMultipleComponent]
-    [AddComponentMenu("アバター改変ツール詰め合わせ/for こまどマテリアル影・輪郭線設定")]
-    public sealed class ForKomadoMaterialMatchSettings : MonoBehaviour, INDMFEditorOnly
-    {
-        [SerializeField] private SkinnedMeshRenderer bodyRenderer;
-        [SerializeField] private int sourceMaterialIndex;
-        [SerializeField] private bool copyShadow = true;
-        [SerializeField] private bool copyOutline = true;
-        [SerializeField] private List<Material> targetMaterials = new();
-
-        public SkinnedMeshRenderer BodyRenderer
-        {
-            get => bodyRenderer;
-            set => bodyRenderer = value;
-        }
-
-        public int SourceMaterialIndex
-        {
-            get => sourceMaterialIndex;
-            set => sourceMaterialIndex = value;
-        }
-
-        public bool CopyShadow
-        {
-            get => copyShadow;
-            set => copyShadow = value;
-        }
-
-        public bool CopyOutline
-        {
-            get => copyOutline;
-            set => copyOutline = value;
-        }
-
-        public List<Material> TargetMaterials => targetMaterials ??= new List<Material>();
-
-        public Material SourceMaterial
-        {
-            get
-            {
-                if (bodyRenderer == null)
-                {
-                    return null;
-                }
-
-                Material[] materials = bodyRenderer.sharedMaterials;
-                return sourceMaterialIndex >= 0 && sourceMaterialIndex < materials.Length
-                    ? materials[sourceMaterialIndex]
-                    : null;
-            }
-        }
-    }
-
-    [DisallowMultipleComponent]
-    [AddComponentMenu("")]
-    public sealed class ForKomadoOutfitMenuMarker : MonoBehaviour, INDMFEditorOnly
-    {
-        [SerializeField] private GameObject outfitRoot;
-        [SerializeField] private GameObject avatarRoot;
-        [SerializeField] private string iconAssetFolder;
-        [SerializeField] private List<GameObject> generatedTargets = new();
-        [SerializeField] private List<GameObject> generatedCreators = new();
-
-        public GameObject OutfitRoot
-        {
-            get => outfitRoot;
-            set => outfitRoot = value;
-        }
-
-        public GameObject AvatarRoot
-        {
-            get => avatarRoot;
-            set => avatarRoot = value;
-        }
-
-        public string IconAssetFolder
-        {
-            get => iconAssetFolder;
-            set => iconAssetFolder = value;
-        }
-
-        public List<GameObject> GeneratedTargets => generatedTargets ??= new List<GameObject>();
-        public List<GameObject> GeneratedCreators => generatedCreators ??= new List<GameObject>();
     }
 
     public static class ForKomadoAvatarScaleTable

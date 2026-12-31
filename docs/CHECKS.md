@@ -24,8 +24,6 @@
 | 配布ZIPを生成できる（`CHANGELOG.md` にそのバージョンの見出しがある、`LICENSE.md` がリポジトリ直下と同じ内容である、など） | `Code check` |
 | リポジトリ内のファイルへのリンクが切れていない | `Code check` |
 
-クラス名とファイル名の検査では、[Issue #2](https://github.com/kakinatsu/random-avatar-editor-extension/issues/2) の2クラスだけを、直るまで例外にしています。例外の一覧は `scripts/check_csharp/Program.cs` の `knownMismatches` です。直すPRで、一覧からも消します。
-
 型の間違い、VRChat SDKやModular Avatarとの不整合、動作の不具合は、ここでは見つかりません。
 
 次の2つは、関係するファイルを変えるPRだけで動きます。外部のサーバーの障害でも不合格になるため、必須の検査にはしていません。不合格でもマージできてしまうので、マージする前に結果を見てください。
