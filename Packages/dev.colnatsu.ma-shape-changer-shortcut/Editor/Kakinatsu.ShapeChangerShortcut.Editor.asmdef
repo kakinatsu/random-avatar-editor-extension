@@ -1,0 +1,12 @@
+{
+  "name": "Kakinatsu.ShapeChangerShortcut.Editor",
+  "rootNamespace": "Kakinatsu.ShapeChangerShortcut.Editor",
+  "references": [
+    "nadena.dev.ndmf.runtime",
+    "nadena.dev.modular-avatar.core"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}
