@@ -73,7 +73,9 @@ namespace Kakinatsu.SkinnedMeshAdjuster.Tests
         {
             AdjusterSession.Exit(); Selection.objects = Array.Empty<Object>(); Undo.ClearAll();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            if (mesh) Object.DestroyImmediate(mesh); if (human) Object.DestroyImmediate(human);
+            // A full NDMF build saves the unsaved assets its copy still refers to.
+            if (mesh && !EditorUtility.IsPersistent(mesh)) Object.DestroyImmediate(mesh);
+            if (human && !EditorUtility.IsPersistent(human)) Object.DestroyImmediate(human);
         }
         private static Vector3[] Bake(SkinnedMeshRenderer renderer)
         {
