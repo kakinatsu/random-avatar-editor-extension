@@ -1,7 +1,7 @@
 {
   "name": "dev.colnatsu.ma-floor-adjuster-auto",
   "displayName": "MA Floor Adjuster Auto",
-  "version": "1.2.0-alpha.1",
+  "version": "1.2.0-alpha.2",
   "unity": "2022.3",
   "description": "複数アバターの最下部メッシュから床位置を自動設定します。",
   "author": {

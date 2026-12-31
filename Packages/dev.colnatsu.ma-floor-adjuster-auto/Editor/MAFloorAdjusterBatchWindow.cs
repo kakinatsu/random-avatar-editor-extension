@@ -14,7 +14,7 @@ namespace COLCOLCOLCOL.MAFloorAdjusterAuto.Editor
         private const string TemplateGuid = "3d42ba35d9ff1284ab2067facd65e037";
         private static string TemplatePath => AssetDatabase.GUIDToAssetPath(TemplateGuid);
         private const string OutputPath =
-            "Assets/COLCOLCOLCOL/MA Floor Adjuster Auto/Generated";
+            "Assets/アバター改変ツール詰め合わせ/MA Floor Adjuster Auto/Generated";
 
         private bool _includeInactive;
         private Vector2 _avatarScroll;
