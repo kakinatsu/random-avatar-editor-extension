@@ -54,6 +54,9 @@ namespace ForKomadoTools.AvatarScale.Editor
             public Kind Kind;
             // 設定し直したものが別にある。戻すと2つになるので、戻さない
             public bool Replaced;
+            // 似ているが、このツールの設定だと確かめられない。知らせるだけで、書き換えない
+            public bool Uncertain;
+            public bool CanRestore => !Replaced && !Uncertain;
         }
 
         // どのバイトも変えずに書き戻すため、1バイトを1文字として読む。探す文字列はASCIIだけ
@@ -84,7 +87,7 @@ namespace ForKomadoTools.AvatarScale.Editor
                 Cache[gameObject.GetInstanceID()] = items = Find(gameObject);
             }
 
-            List<Item> restorable = items.Where(item => !item.Replaced).ToList();
+            List<Item> restorable = items.Where(item => item.CanRestore).ToList();
             if (restorable.Count > 0)
             {
                 EditorGUILayout.HelpBox(
@@ -110,6 +113,16 @@ namespace ForKomadoTools.AvatarScale.Editor
                     $"対象: {Labels(replaced)}\n" +
                     $"設定し直したものが別にあります。{cleanup}\n" +
                     "古いほうの値を使いたいときは、新しいほうを削除すると、元に戻すボタンが出ます。",
+                    MessageType.Info);
+            }
+
+            List<Item> uncertain = items.Where(item => item.Uncertain).ToList();
+            if (uncertain.Count > 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "for こまど お着替えアシスト: このツールの設定が、読み込めなくなっている可能性があります。\n" +
+                    $"対象: {Labels(uncertain)}\n" +
+                    "このツールのものだと確かめられないため、自動では戻せません。使っていた場合は、Missing Scriptを削除して、設定し直してください。",
                     MessageType.Info);
             }
         }
@@ -148,10 +161,12 @@ namespace ForKomadoTools.AvatarScale.Editor
         {
             var items = new List<Item>();
             var objects = new Dictionary<string, List<(long id, GameObject gameObject)>>();
+            bool hasNamedMenu = false;
             foreach (Transform transform in selected.GetComponentsInChildren<Transform>(true))
             {
                 GameObject current = transform.gameObject;
                 if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(current) == 0) continue;
+                hasNamedMenu |= current.name == ForKomadoOutfitMenuUtility.MenuRootObjectName;
 
                 PrefabStage stage = PrefabStageUtility.GetPrefabStage(current);
                 if (stage != null) Add(stage.assetPath, 0, current);
@@ -167,8 +182,14 @@ namespace ForKomadoTools.AvatarScale.Editor
             {
                 string text = ReadPrefab(file.Key);
                 if (text == null) continue;
-                foreach ((Match document, Kind kind) in BrokenDocuments(text))
+                foreach ((Match document, Kind kind) in BrokenDocuments(text, 2))
                 {
+                    if (!HasAllFields(document.Value, kind))
+                    {
+                        items.Add(new Item { Path = file.Key, Kind = kind, Uncertain = true });
+                        continue;
+                    }
+
                     long owner = OwnerId(document.Value);
                     items.Add(new Item
                     {
@@ -181,6 +202,8 @@ namespace ForKomadoTools.AvatarScale.Editor
                 }
             }
 
+            // ファイルの中身を調べられないときも、このツールが付けた名前なら知らせる
+            if (hasNamedMenu && items.All(item => item.Kind != Menu)) items.Add(new Item { Kind = Menu, Uncertain = true });
             return items;
 
             void Add(string path, long id, GameObject gameObject)
@@ -217,17 +240,21 @@ namespace ForKomadoTools.AvatarScale.Editor
 
         private static long OwnerId(string document) => long.Parse(Reference(document, "m_GameObject"));
 
-        private static IEnumerable<(Match document, Kind kind)> BrokenDocuments(string text)
+        private static IEnumerable<(Match document, Kind kind)> BrokenDocuments(string text, int minimumFields = 5)
         {
             foreach (Match document in Document.Matches(text))
             {
                 if (!EmptyScript.IsMatch(document.Value)) continue;
-                // ほかのツールのMissing Scriptに触らないよう、保存された項目がすべて揃うものだけを扱う
-                Kind kind = new[] { Material, Menu }.FirstOrDefault(candidate => candidate.Fields.All(field =>
-                    Regex.IsMatch(document.Value, $"^  {field}:", RegexOptions.Multiline)));
-                if (kind != null) yield return (document, kind);
+                // ほかのツールのMissing Scriptを書き換えないよう、既定では、保存された項目がすべて揃うものだけを返す
+                Kind kind = CountFields(document.Value, Material) >= CountFields(document.Value, Menu) ? Material : Menu;
+                if (CountFields(document.Value, kind) >= minimumFields) yield return (document, kind);
             }
         }
+
+        private static bool HasAllFields(string document, Kind kind) => CountFields(document, kind) == kind.Fields.Length;
+
+        private static int CountFields(string document, Kind kind) =>
+            kind.Fields.Count(field => Regex.IsMatch(document, $"^  {field}:", RegexOptions.Multiline));
 
         // テキスト形式でないPrefabは、値を安全に読み書きできないので扱わない
         private static string ReadPrefab(string path)

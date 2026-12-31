@@ -143,14 +143,39 @@ namespace ForKomadoTools.AvatarScale.Tests
         }
 
         [Test]
-        public void OtherMissingScriptsAreNotTouched()
+        public void SimilarMissingScriptIsReportedButNotRewritten()
         {
             SaveBase();
             Break(BasePath);
-            File.WriteAllText(BasePath, File.ReadAllText(BasePath).Replace("  copyOutline:", "  otherField:"));
-            AssetDatabase.ImportAsset(BasePath, ImportAssetOptions.ForceUpdate);
-            ForKomadoPrefabRecovery.Item item = ForKomadoPrefabRecovery.Find(Instantiate(BasePath)).Single();
-            Assert.AreSame(ForKomadoPrefabRecovery.Menu, item.Kind);
+            Edit(text => text.Replace("  copyOutline:", "  otherField:"));
+            string before = File.ReadAllText(BasePath);
+            List<ForKomadoPrefabRecovery.Item> items = ForKomadoPrefabRecovery.Find(Instantiate(BasePath));
+            ForKomadoPrefabRecovery.Item material = items.Single(item => item.Kind == ForKomadoPrefabRecovery.Material);
+            Assert.IsTrue(material.Uncertain);
+            Assert.IsFalse(material.CanRestore);
+            Assert.IsTrue(items.Single(item => item.Kind == ForKomadoPrefabRecovery.Menu).CanRestore);
+            Assert.Throws<InvalidOperationException>(() => ForKomadoPrefabRecovery.Restore(items));
+            Assert.AreEqual(before, File.ReadAllText(BasePath));
+        }
+
+        // 手がかりが名前だけなら知らせ、何もなければ何も出さない
+        [TestCase("お着替えメニュー [for こまど自動生成]", 1)]
+        [TestCase("Other", 0)]
+        public void UnrelatedMissingScriptIsIgnoredUnlessNamed(string name, int expected)
+        {
+            SaveBase();
+            Break(BasePath);
+            Edit(text =>
+            {
+                foreach (string field in ForKomadoPrefabRecovery.Material.Fields.Concat(ForKomadoPrefabRecovery.Menu.Fields))
+                    text = text.Replace($"  {field}:", $"  other{field}:");
+                return text;
+            });
+            GameObject instance = Instantiate(BasePath);
+            instance.transform.Find("Outfit").GetChild(0).name = name;
+            List<ForKomadoPrefabRecovery.Item> items = ForKomadoPrefabRecovery.Find(instance);
+            Assert.AreEqual(expected, items.Count);
+            Assert.IsTrue(items.All(item => item.Uncertain));
         }
 
         [Test]
@@ -184,6 +209,12 @@ namespace ForKomadoTools.AvatarScale.Tests
                 File.SetAttributes(BasePath, FileAttributes.Normal);
                 _backup = Backups().Except(before).SingleOrDefault();
             }
+        }
+
+        private static void Edit(Func<string, string> edit)
+        {
+            File.WriteAllText(BasePath, edit(File.ReadAllText(BasePath)));
+            AssetDatabase.ImportAsset(BasePath, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
         }
 
         private static string[] Backups() =>

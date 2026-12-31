@@ -230,7 +230,7 @@ namespace ForKomadoTools.AvatarScale.Editor
             }
 
             if (ForKomadoPrefabRecovery.Find(_outfitRoot).Any(item =>
-                    item.Kind == ForKomadoPrefabRecovery.Menu && !item.Replaced))
+                    item.Kind == ForKomadoPrefabRecovery.Menu && item.CanRestore))
             {
                 Selection.activeGameObject = _outfitRoot;
                 ShowContextDialog(

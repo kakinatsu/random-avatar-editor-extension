@@ -35,7 +35,7 @@ namespace ForKomadoTools.AvatarScale.Editor
 
     internal static class ForKomadoOutfitMenuUtility
     {
-        private const string MenuRootObjectName = "お着替えメニュー [for こまど自動生成]";
+        internal const string MenuRootObjectName = "お着替えメニュー [for こまど自動生成]";
         private const string MenuLabel = "お着替え";
         private const string CreatorTypeName =
             "net.narazaka.avatarmenucreator.components.AvatarToggleMenuCreator";
