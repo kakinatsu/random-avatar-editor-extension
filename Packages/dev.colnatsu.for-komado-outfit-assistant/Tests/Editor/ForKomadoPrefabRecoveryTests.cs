@@ -16,6 +16,7 @@ namespace ForKomadoTools.AvatarScale.Tests
         private const string Folder = "Assets/ForKomadoPrefabRecoveryTests";
         private const string BasePath = Folder + "/Avatar.prefab";
         private const string VariantPath = Folder + "/Variant.prefab";
+        private const string SecondPath = Folder + "/Second.prefab";
         private string _backup;
 
         [SetUp]
@@ -215,6 +216,37 @@ namespace ForKomadoTools.AvatarScale.Tests
             }
         }
 
+        // 1つでも書き込めなければ、ほかのPrefabも変えない
+        [Test]
+        public void NothingIsRewrittenWhenOnePrefabIsReadOnly()
+        {
+            SaveBase();
+            AssetDatabase.CopyAsset(BasePath, SecondPath);
+            string first = Break(BasePath);
+            string second = Break(SecondPath);
+            Instantiate(BasePath);
+            Instantiate(SecondPath);
+            List<ForKomadoPrefabRecovery.Item> items = ForKomadoPrefabRecovery.FindInOpenScenes();
+            Assert.AreEqual(4, items.Count);
+            string[] before = Backups();
+            File.SetAttributes(SecondPath, FileAttributes.ReadOnly);
+            try
+            {
+                Assert.Throws<InvalidOperationException>(() => ForKomadoPrefabRecovery.Restore(items));
+                Assert.AreEqual(first, File.ReadAllText(BasePath));
+                Assert.AreEqual(second, File.ReadAllText(SecondPath));
+            }
+            finally
+            {
+                File.SetAttributes(SecondPath, FileAttributes.Normal);
+            }
+
+            CollectionAssert.AreEqual(before, Backups());
+            _backup = ForKomadoPrefabRecovery.Restore(items);
+            AssertValues(AssetDatabase.LoadAssetAtPath<GameObject>(BasePath));
+            AssertValues(AssetDatabase.LoadAssetAtPath<GameObject>(SecondPath));
+        }
+
         private static void Edit(Func<string, string> edit)
         {
             File.WriteAllText(BasePath, edit(File.ReadAllText(BasePath)));
@@ -271,6 +303,8 @@ namespace ForKomadoTools.AvatarScale.Tests
             }
 
             text = text.Replace("\n", newLine);
+            // 読み込み済みの設定のm_Scriptを空にして読み込み直すと、Unityが異常終了する。先に消して、初めて読み込む形にする
+            AssetDatabase.DeleteAsset(path);
             File.WriteAllText(path, text);
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
             return text;

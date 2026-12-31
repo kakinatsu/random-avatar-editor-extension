@@ -247,7 +247,7 @@ MatCapの影響が別のパーツに広がる事例も考慮し、MatCap／MatCa
 1. そのPrefabを置いたSceneを開く。
 2. 確認の画面に出たPrefabを確かめて、`元に戻す`を押す。
 
-`あとで`を押したときや、Sceneに置いていないときは、Prefabを選び、Inspectorの上部の`Prefabの設定を元に戻す…`を押します。
+`あとで`を押したときや、Sceneに置いていないときは、Prefabを開き、Inspectorの上部の`Prefabの設定を元に戻す…`を押します。
 
 Prefabファイルを書き換えるため、UnityのUndoでは戻せません。書き換える前のPrefabは、プロジェクトの`ForKomadoPrefabBackup`フォルダに残ります。取り消すときは、Unityを閉じ、このフォルダのPrefabで元のファイルを上書きしてください。
 

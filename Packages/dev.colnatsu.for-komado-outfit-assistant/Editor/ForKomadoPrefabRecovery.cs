@@ -75,7 +75,11 @@ namespace ForKomadoTools.AvatarScale.Editor
             // Missing Scriptの表示は変えられないので、それが付いたオブジェクトのInspectorの上部に出す
             UnityEditor.Editor.finishedDefaultHeaderGUI += editor =>
             {
-                if (editor.targets.Length == 1 && editor.target is GameObject gameObject) DrawNotice(gameObject);
+                if (editor.targets.Length != 1) return;
+                if (editor.target is GameObject gameObject && !EditorUtility.IsPersistent(gameObject)) DrawNotice(gameObject);
+                // Missing ScriptのあるPrefabをProjectウィンドウで選ぶと、GameObjectではなくインポーターが表示される
+                else if (editor.target is AssetImporter importer && importer.assetPath.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+                    DrawNotice(AssetDatabase.LoadAssetAtPath<GameObject>(importer.assetPath));
             };
             // 更新履歴を読んでいない人も気づけるように、更新した直後と、シーンを開いたときに知らせる
             EditorApplication.delayCall += OfferForOpenScenes;
@@ -299,7 +303,7 @@ namespace ForKomadoTools.AvatarScale.Editor
             return text.StartsWith("%YAML", StringComparison.Ordinal) ? text : null;
         }
 
-        /// <summary>Prefabを書き換えて設定を戻し、控えを置いたフォルダを返す。失敗したら、すべて元のPrefabに戻す。</summary>
+        /// <summary>Prefabを書き換えて設定を戻し、控えを置いたフォルダを返す。1つでも書き込めなければ、どのPrefabも変えない。</summary>
         internal static string Restore(IReadOnlyCollection<Item> items)
         {
             var files = new List<(string path, byte[] original, byte[] repaired, List<Item> items)>();
@@ -331,6 +335,20 @@ namespace ForKomadoTools.AvatarScale.Editor
                 files.Add((file.Key, original, Bytes.GetBytes(text), file.ToList()));
             }
 
+            // 一部のPrefabだけが書き換わらないように、先にすべて書き込めるかを確かめる
+            foreach (var file in files)
+            {
+                try
+                {
+                    using (File.Open(file.path, FileMode.Open, FileAccess.ReadWrite)) { }
+                }
+                catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+                {
+                    throw new InvalidOperationException(
+                        $"Prefabに書き込めません。読み取り専用になっていないか確かめてください。\n{file.path}\n\nPrefabは元のままです。", exception);
+                }
+            }
+
             string backup = $"{BackupFolder}/{DateTime.Now:yyyyMMdd-HHmmss-fff}";
             foreach (var file in files)
             {
@@ -345,22 +363,18 @@ namespace ForKomadoTools.AvatarScale.Editor
                 foreach (var file in files)
                 {
                     written.Add((file.path, file.original));
-                    Write(file.path, file.repaired);
-                    foreach (Item item in file.items)
-                    {
-                        if (!IsLoaded(item))
-                            throw new InvalidOperationException($"{item.Kind.Label}を読み込めませんでした。\n{file.path}");
-                    }
+                    File.WriteAllBytes(file.path, file.repaired);
                 }
             }
             catch (Exception exception)
             {
+                // まだ読み込み直していないので、ファイルを戻すだけで元どおりになる
                 var failed = new List<string>();
                 foreach ((string path, byte[] original) in written)
                 {
                     try
                     {
-                        if (!File.ReadAllBytes(path).SequenceEqual(original)) Write(path, original);
+                        if (!File.ReadAllBytes(path).SequenceEqual(original)) File.WriteAllBytes(path, original);
                     }
                     catch (Exception rollback)
                     {
@@ -372,21 +386,21 @@ namespace ForKomadoTools.AvatarScale.Editor
                 throw new InvalidOperationException(
                     exception.Message + "\n\n" + (failed.Count == 0
                         ? "Prefabは元のままです。"
-                        : $"元に戻せなかったPrefabがあります。「{backup}」にある控えで上書きしてください。\n{string.Join("\n", failed)}"),
+                        : $"元に戻せなかったPrefabがあります。Unityを閉じて、「{backup}」にある控えで上書きしてください。\n{string.Join("\n", failed)}"),
                     exception);
             }
-            finally
-            {
-                Cache.Clear();
-            }
 
+            Cache.Clear();
+            foreach (var file in files)
+                AssetDatabase.ImportAsset(file.path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+
+            // 読み込んだあとでm_Scriptを空に戻して読み込み直すと、Unityが異常終了する。ここからは自動で戻さない
+            List<string> unloaded = files.Where(file => !file.items.All(IsLoaded)).Select(file => file.path).ToList();
+            if (unloaded.Count > 0)
+                throw new InvalidOperationException(
+                    "Prefabを書き換えましたが、設定を読み込めたことを確かめられませんでした。Unityを開き直して確かめてください。\n" +
+                    $"{string.Join("\n", unloaded)}\n\n書き換える前に戻すときは、Unityを閉じて、「{backup}」にある控えで上書きしてください。");
             return backup;
-        }
-
-        private static void Write(string path, byte[] contents)
-        {
-            File.WriteAllBytes(path, contents);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
         }
 
         private static bool IsLoaded(Item item) =>
