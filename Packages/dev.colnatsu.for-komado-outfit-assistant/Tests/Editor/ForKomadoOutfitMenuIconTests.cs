@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.IO;
 using System.Linq;
 using ForKomadoTools.AvatarScale.Editor;
@@ -10,6 +11,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
+using UnityEngine.TestTools;
 using VRC.SDK3.Avatars.Components;
 using VRC.SDK3.Avatars.ScriptableObjects;
 using Object = UnityEngine.Object;
@@ -27,6 +29,13 @@ namespace ForKomadoTools.AvatarScale.Tests
         private GameObject _outfit;
         private GameObject _red;
         private GameObject _green;
+
+        // MAのメニューのInspectorは、エディタの1フレームに5秒を超えると例外を出す。テストごとにフレームを進める
+        [UnitySetUp]
+        public IEnumerator NextFrame()
+        {
+            yield return null;
+        }
 
         [SetUp]
         public void SetUp()
@@ -145,8 +154,12 @@ namespace ForKomadoTools.AvatarScale.Tests
             return cube;
         }
 
-        private void Create(bool renderIcons, params GameObject[] targets) =>
+        private void Create(bool renderIcons, params GameObject[] targets)
+        {
             ForKomadoOutfitMenuUtility.CreateOrUpdate(_avatar, _outfit, targets, renderIcons);
+            // 作ったメニューを選んだままだと、MAのInspectorが開き、下の時間制限にかかりやすい
+            Selection.activeObject = null;
+        }
 
         private ForKomadoOutfitMenuMarker Marker() => ForKomadoOutfitMenuUtility.FindGeneratedMarker(_outfit);
 
