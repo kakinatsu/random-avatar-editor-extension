@@ -3,15 +3,18 @@
   "references": [
     "Kakinatsu.ShapeChangerShortcut.Editor",
     "nadena.dev.ndmf.runtime",
-    "nadena.dev.modular-avatar.core",
-    "VRC.SDKBase",
-    "VRC.SDK3A"
+    "nadena.dev.modular-avatar.core"
   ],
   "includePlatforms": [
     "Editor"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "VRCSDKBase.dll",
+    "VRCSDK3A.dll"
   ],
   "autoReferenced": false
 }

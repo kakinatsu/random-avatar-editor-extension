@@ -9,7 +9,7 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
     internal sealed class ShapeChangerShortcutWindow : EditorWindow
     {
         internal const string Menu = "GameObject/アバター改変ツール詰め合わせ/MA Shape Changerを付ける…";
-        private const string Title = "MA Shape Changer ショートカット";
+        private const string Title = "MA Shape Changer ショートカット（非公式）";
         private static readonly string[] Kinds = { "靴", "靴以外" };
         private static readonly string[] Types = { "Delete", "Set" };
 

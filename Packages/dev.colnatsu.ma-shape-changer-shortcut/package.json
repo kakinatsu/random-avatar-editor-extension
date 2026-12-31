@@ -1,9 +1,9 @@
 {
   "name": "dev.colnatsu.ma-shape-changer-shortcut",
-  "displayName": "MA Shape Changer ショートカット",
+  "displayName": "MA Shape Changer ショートカット（非公式）",
   "version": "0.1.0-alpha.1",
   "unity": "2022.3",
-  "description": "服を右クリックして、MA Shape Changerを手早く付けられます。Modular Avatar公式のツールではありません。",
+  "description": "Modular Avatarの開発者とは関係のない、非公式のツールです。服を右クリックして、MA Shape Changerを手早く付けられます。",
   "author": {
     "name": "柿栖なつ"
   },
