@@ -22,13 +22,12 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
     internal static class ShapeChangerShortcutOperations
     {
         private static readonly string[] HideWords = { "hide", "delete", "remove", "shrink", "kill", "非表示", "消", "シュリンク" };
-        private static readonly string[] HeelWords = { "heel", "ヒール" };
 
         /// <summary>選んだものが使えるかを調べ、使えない理由を返す。使えるならnull。</summary>
         internal static string FindAvatar(IReadOnlyList<GameObject> targets, out Transform avatar)
         {
             avatar = null;
-            if (targets.Count == 0) return "服を選んでください。";
+            if (targets.Count == 0) return "Hierarchyで、服を選んでください。";
             foreach (var target in targets)
             {
                 if (EditorUtility.IsPersistent(target)) return "Hierarchyで、アバターに着せた服を選んでください。";
@@ -44,7 +43,7 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
         /// <summary>素体のメッシュを名前で探す。衣装に付属する素体を選ばないように、階層の浅いものを優先する。</summary>
         internal static SkinnedMeshRenderer FindBody(Transform avatar, IReadOnlyList<GameObject> targets) => avatar
             .GetComponentsInChildren<SkinnedMeshRenderer>(true)
-            .Where(r => Normalize(r.name) == "bodybase" && CheckBody(avatar, targets, r) == null)
+            .Where(r => Normalize(r.name) == "bodybase" && !targets.Any(t => t != r.gameObject && r.transform.IsChildOf(t.transform)))
             .OrderBy(r => Depth(r.transform, avatar))
             .FirstOrDefault();
 
@@ -53,7 +52,7 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
         {
             if (!body) return "素体のメッシュを選んでください。";
             if (!body.transform.IsChildOf(avatar)) return "選んだ服と同じアバターのメッシュを選んでください。";
-            if (targets.Any(t => t && body.transform.IsChildOf(t.transform))) return "選んだ服ではなく、素体のメッシュを選んでください。";
+            if (targets.Any(t => t && body.transform.IsChildOf(t.transform))) return "服と素体に、同じものが選ばれています。Hierarchyで服を選び直すか、素体を変えてください。";
             if (!body.sharedMesh || body.sharedMesh.blendShapeCount == 0) return "このメッシュには、シェイプキーがありません。";
             return null;
         }
@@ -62,7 +61,7 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
         internal static bool HoldsSeveralClothes(GameObject target) =>
             !target.GetComponent<Renderer>() && target.GetComponentsInChildren<Renderer>(true).Length > 1;
 
-        /// <summary>素体のシェイプキーの一覧を作る。服に合わせるときに使いそうな名前を上に並べる。</summary>
+        /// <summary>素体のシェイプキーの一覧を作る。仕切り用のキーで区切られていることがあるので、メッシュの順番を変えない。</summary>
         internal static List<ShapeRow> BuildRows(Transform avatar, IReadOnlyList<GameObject> targets, SkinnedMeshRenderer body)
         {
             var mesh = body.sharedMesh;
@@ -70,7 +69,6 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
                 .SelectMany(c => c.Shapes.Where(s => s.Object?.Get(c) == body.gameObject).Select(s => (s.ShapeName, c.name)))
                 .Distinct().ToLookup(x => x.ShapeName, x => x.name);
             return Enumerable.Range(0, mesh.blendShapeCount).Select(mesh.GetBlendShapeName).Distinct()
-                .OrderBy(name => LooksLikeHide(name) || ContainsAny(name, HeelWords) ? 0 : 1)
                 .Select(name => new ShapeRow
                 {
                     setting = new ShapeSetting { name = name, type = LooksLikeHide(name) ? ShapeChangeType.Delete : ShapeChangeType.Set },
