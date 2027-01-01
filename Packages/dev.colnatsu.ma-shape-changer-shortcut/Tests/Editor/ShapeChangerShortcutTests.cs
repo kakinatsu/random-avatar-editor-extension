@@ -95,11 +95,15 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
         {
             Apply(new[] { skirt }, Hide("Hip_OFF"));
             // 一度使ったあとも、チェックは付かない
-            var rows = ShapeChangerShortcutOperations.BuildRows(new[] { shoes }, body);
+            var rows = ShapeChangerShortcutOperations.BuildRows(avatar.transform, new[] { shoes }, body);
             Assert.IsFalse(rows.Any(r => r.selected));
             Assert.AreEqual(new[] { "Hip_OFF", "Foot_HighHeel", "Breast_big" }, rows.Select(r => r.setting.name));
             Assert.AreEqual(new[] { ShapeChangeType.Delete, ShapeChangeType.Set, ShapeChangeType.Set }, rows.Select(r => r.setting.type));
             Assert.IsTrue(rows.All(r => r.setting.value == 100));
+            // ほかの服で使っているキーだけに、印が付く
+            Assert.AreEqual(new[] { "Skirt" }, rows[0].usedBy);
+            Assert.IsFalse(rows[0].configured);
+            Assert.IsTrue(rows.Skip(1).All(r => r.usedBy.Length == 0));
         }
 
         [TestCase("Hip_OFF", true)]
@@ -126,7 +130,7 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
             ShapeChangerShortcutOperations.Apply(targets, body, settings);
 
         private ShapeRow Row(GameObject[] targets, string name) =>
-            ShapeChangerShortcutOperations.BuildRows(targets, body).Single(r => r.setting.name == name);
+            ShapeChangerShortcutOperations.BuildRows(avatar.transform, targets, body).Single(r => r.setting.name == name);
 
         private static ShapeSetting Hide(string name) => new ShapeSetting { name = name, type = ShapeChangeType.Delete };
 

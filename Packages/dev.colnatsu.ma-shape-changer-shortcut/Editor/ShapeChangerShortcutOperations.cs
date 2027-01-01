@@ -15,6 +15,8 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
         public bool selected;
         /// <summary>選んだ服すべてに、すでに設定されている。</summary>
         public bool configured;
+        /// <summary>同じアバターのMA Shape Changerで、このキーを使っているものの名前。</summary>
+        public string[] usedBy;
     }
 
     internal static class ShapeChangerShortcutOperations
@@ -61,15 +63,19 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
             !target.GetComponent<Renderer>() && target.GetComponentsInChildren<Renderer>(true).Length > 1;
 
         /// <summary>素体のシェイプキーの一覧を作る。服に合わせるときに使いそうな名前を上に並べる。</summary>
-        internal static List<ShapeRow> BuildRows(IReadOnlyList<GameObject> targets, SkinnedMeshRenderer body)
+        internal static List<ShapeRow> BuildRows(Transform avatar, IReadOnlyList<GameObject> targets, SkinnedMeshRenderer body)
         {
             var mesh = body.sharedMesh;
+            var used = avatar.GetComponentsInChildren<ModularAvatarShapeChanger>(true)
+                .SelectMany(c => c.Shapes.Where(s => s.Object?.Get(c) == body.gameObject).Select(s => (s.ShapeName, c.name)))
+                .Distinct().ToLookup(x => x.ShapeName, x => x.name);
             return Enumerable.Range(0, mesh.blendShapeCount).Select(mesh.GetBlendShapeName).Distinct()
                 .OrderBy(name => LooksLikeHide(name) || ContainsAny(name, HeelWords) ? 0 : 1)
                 .Select(name => new ShapeRow
                 {
                     setting = new ShapeSetting { name = name, type = LooksLikeHide(name) ? ShapeChangeType.Delete : ShapeChangeType.Set },
                     configured = targets.All(t => FindShape(t, body.gameObject, name) != null),
+                    usedBy = used[name].ToArray(),
                 })
                 .ToList();
         }

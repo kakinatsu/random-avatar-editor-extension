@@ -118,6 +118,8 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
                     GUILayout.Label("設定済み", GUILayout.Width(120));
                     return;
                 }
+                if (row.usedBy.Length != 0)
+                    GUILayout.Label(new GUIContent("使用中", string.Join("、", row.usedBy)), EditorStyles.miniLabel, GUILayout.Width(40));
                 if (!row.selected) return;
                 row.setting.type = (ShapeChangeType)EditorGUILayout.Popup((int)row.setting.type, Types, GUILayout.Width(64));
                 using (new EditorGUI.DisabledScope(row.setting.type == ShapeChangeType.Delete))
@@ -142,7 +144,7 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
         private void LoadRows()
         {
             bodyProblem = ShapeChangerShortcutOperations.CheckBody(avatar, targets, body);
-            rows = bodyProblem == null ? ShapeChangerShortcutOperations.BuildRows(targets, body) : new List<ShapeRow>();
+            rows = bodyProblem == null ? ShapeChangerShortcutOperations.BuildRows(avatar, targets, body) : new List<ShapeRow>();
         }
 
         private void ApplyAndClose()
