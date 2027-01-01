@@ -10,14 +10,12 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
     {
         internal const string Menu = "GameObject/アバター改変ツール詰め合わせ/MA Shape Changerを付ける…";
         private const string Title = "MA Shape Changer ショートカット";
-        private static readonly string[] Kinds = { "靴", "靴以外" };
         private static readonly string[] Types = { "Delete", "Set" };
 
         // スクリプトの再コンパイル後も、開いたまま使えるように保存する
         [SerializeField] private GameObject[] targets;
         [SerializeField] private Transform avatar;
         [SerializeField] private SkinnedMeshRenderer body;
-        [SerializeField] private bool forShoes;
         private List<ShapeRow> rows;
         private string bodyProblem;
         private string search = "";
@@ -49,7 +47,6 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
             window.targets = selected;
             window.avatar = avatar;
             window.body = ShapeChangerShortcutOperations.FindBody(avatar, selected);
-            window.forShoes = selected.All(ShapeChangerShortcutOperations.LooksLikeShoes);
             window.minSize = new Vector2(380, 320);
             var main = EditorGUIUtility.GetMainWindowPosition();
             var size = new Vector2(420, 460);
@@ -82,10 +79,8 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
             EditorGUILayout.LabelField("服", string.Join("、", targets.Select(t => t.name)), EditorStyles.wordWrappedLabel);
             EditorGUI.BeginChangeCheck();
             body = (SkinnedMeshRenderer)EditorGUILayout.ObjectField("素体", body, typeof(SkinnedMeshRenderer), true);
-            var kind = GUILayout.Toolbar(forShoes ? 0 : 1, Kinds);
             if (EditorGUI.EndChangeCheck())
             {
-                forShoes = kind == 0;
                 Reload();
                 GUIUtility.ExitGUI();
             }
@@ -123,6 +118,8 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
                     GUILayout.Label("設定済み", GUILayout.Width(120));
                     return;
                 }
+                if (row.usedBy.Length != 0)
+                    GUILayout.Label(new GUIContent("使用中", string.Join("、", row.usedBy)), EditorStyles.miniLabel, GUILayout.Width(40));
                 if (!row.selected) return;
                 row.setting.type = (ShapeChangeType)EditorGUILayout.Popup((int)row.setting.type, Types, GUILayout.Width(64));
                 using (new EditorGUI.DisabledScope(row.setting.type == ShapeChangeType.Delete))
@@ -147,14 +144,13 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
         private void LoadRows()
         {
             bodyProblem = ShapeChangerShortcutOperations.CheckBody(avatar, targets, body);
-            rows = bodyProblem == null ? ShapeChangerShortcutOperations.BuildRows(targets, body, forShoes) : new List<ShapeRow>();
+            rows = bodyProblem == null ? ShapeChangerShortcutOperations.BuildRows(avatar, targets, body) : new List<ShapeRow>();
         }
 
         private void ApplyAndClose()
         {
             var settings = rows.Where(r => r.selected).Select(r => r.setting).ToArray();
             ShapeChangerShortcutOperations.Apply(targets, body, settings);
-            ShapeChangerShortcutMemory.Remember(forShoes, settings);
             Close();
             GUIUtility.ExitGUI();
         }
