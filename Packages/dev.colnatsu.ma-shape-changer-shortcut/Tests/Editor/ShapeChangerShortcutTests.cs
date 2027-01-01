@@ -22,7 +22,7 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
             var outfit = Child(avatar, "Outfit");
             // 衣装に付属する素体は、階層が深いので選ばれない
             AddMesh(Child(outfit, "Body_base"), "Hip_OFF");
-            body = AddMesh(Child(avatar, "Body_Base"), "Breast_big", "Hip_OFF", "Foot_HighHeel");
+            body = AddMesh(Child(avatar, "Body_Base"), "Breast_big", "---Shrink---", "Hip_OFF", "Foot_HighHeel");
             skirt = Child(outfit, "Skirt");
             AddMesh(skirt, "Skirt_long");
             shoes = Child(outfit, "HighHeels");
@@ -46,6 +46,44 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
             Assert.IsTrue(EditorApplication.ExecuteMenuItem(ShapeChangerShortcutWindow.Menu));
             Assert.AreEqual(1, Resources.FindObjectsOfTypeAll<ShapeChangerShortcutWindow>().Length);
             Assert.AreSame(body, ShapeChangerShortcutOperations.FindBody(avatar.transform, new[] { skirt }));
+        }
+
+        [Test]
+        public void WindowFollowsSelection()
+        {
+            Selection.objects = new Object[] { skirt };
+            Assert.IsTrue(EditorApplication.ExecuteMenuItem(ShapeChangerShortcutWindow.Menu));
+            var window = Resources.FindObjectsOfTypeAll<ShapeChangerShortcutWindow>().Single();
+            window.LoadRows();
+            window.Rows[0].selected = true;
+            window.Rows[0].setting.value = 30;
+
+            // 印を更新するだけなら、チェックと値は残る
+            window.SetTargets(new[] { skirt });
+            window.LoadRows();
+            Assert.IsTrue(window.Rows[0].selected);
+            Assert.AreEqual(30, window.Rows[0].setting.value);
+
+            // 服を替えたら、チェックを外す
+            window.SetTargets(new[] { shoes });
+            window.LoadRows();
+            Assert.IsNull(window.Problem);
+            Assert.IsNotEmpty(window.Rows);
+            Assert.IsFalse(window.Rows.Any(r => r.selected));
+
+            // 使えないものを選んだら、前の服を残さない
+            foreach (var unusable in new[] { new GameObject[0], new[] { avatar }, new[] { body.gameObject } })
+            {
+                window.SetTargets(unusable);
+                window.LoadRows();
+                Assert.IsNotNull(window.Problem);
+                Assert.IsEmpty(window.Rows);
+            }
+
+            window.SetTargets(new[] { skirt });
+            window.LoadRows();
+            Assert.IsNull(window.Problem);
+            Assert.IsNotEmpty(window.Rows);
         }
 
         [Test]
@@ -91,19 +129,21 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
         }
 
         [Test]
-        public void NothingIsCheckedAndLikelyKeysComeFirst()
+        public void NothingIsCheckedAndMeshOrderIsKept()
         {
             Apply(new[] { skirt }, Hide("Hip_OFF"));
             // 一度使ったあとも、チェックは付かない
             var rows = ShapeChangerShortcutOperations.BuildRows(avatar.transform, new[] { shoes }, body);
             Assert.IsFalse(rows.Any(r => r.selected));
-            Assert.AreEqual(new[] { "Hip_OFF", "Foot_HighHeel", "Breast_big" }, rows.Select(r => r.setting.name));
-            Assert.AreEqual(new[] { ShapeChangeType.Delete, ShapeChangeType.Set, ShapeChangeType.Set }, rows.Select(r => r.setting.type));
+            Assert.AreEqual(new[] { "Breast_big", "---Shrink---", "Hip_OFF", "Foot_HighHeel" }, rows.Select(r => r.setting.name));
+            var hip = rows.Single(r => r.setting.name == "Hip_OFF");
+            Assert.AreEqual(ShapeChangeType.Delete, hip.setting.type);
+            Assert.AreEqual(ShapeChangeType.Set, rows.Single(r => r.setting.name == "Foot_HighHeel").setting.type);
             Assert.IsTrue(rows.All(r => r.setting.value == 100));
             // ほかの服で使っているキーだけに、印が付く
-            Assert.AreEqual(new[] { "Skirt" }, rows[0].usedBy);
-            Assert.IsFalse(rows[0].configured);
-            Assert.IsTrue(rows.Skip(1).All(r => r.usedBy.Length == 0));
+            Assert.AreEqual(new[] { "Skirt" }, hip.usedBy);
+            Assert.IsFalse(hip.configured);
+            Assert.IsTrue(rows.Where(r => r != hip).All(r => r.usedBy.Length == 0));
         }
 
         [TestCase("Hip_OFF", true)]
