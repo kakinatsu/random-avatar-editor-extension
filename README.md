@@ -25,7 +25,7 @@ https://kakinatsu.github.io/random-avatar-editor-extension/index.json
 
 右クリックの項目は、どれも **アバター改変ツール詰め合わせ** の中にあります。
 
-「for こまど お着替えアシスト」と「MA Floor Adjuster Auto」の開き方は、アルファ版のものです。今の正式版では、右クリックの **COLCOLCOLCOL** の中にあります。「小物を動かすくん」は、「Virtual Pivot」と「衣装の小物だけ動かすくん」を1つにまとめたツールです。「小物を動かすくん」と「MA Shape Changer ショートカット」の正式版は、まだありません。
+「小物を動かすくん」は、「Virtual Pivot」と「衣装の小物だけ動かすくん」を1つにまとめたツールで、正式版はまだありません。
 
 ## 導入手順
 
