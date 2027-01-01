@@ -11,15 +11,12 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
 {
     public sealed class ShapeChangerShortcutTests
     {
-        private const string TestPrefs = "Kakinatsu.ShapeChangerShortcut.Tests";
         private GameObject avatar, skirt, shoes;
         private SkinnedMeshRenderer body;
 
         [SetUp]
         public void SetUp()
         {
-            ShapeChangerShortcutMemory.PrefsKey = TestPrefs;
-            EditorPrefs.DeleteKey(TestPrefs);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             avatar = new GameObject("Avatar", typeof(Animator), typeof(VRCAvatarDescriptor));
             var outfit = Child(avatar, "Outfit");
@@ -37,8 +34,6 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
         public void TearDown()
         {
             foreach (var window in Resources.FindObjectsOfTypeAll<ShapeChangerShortcutWindow>()) window.Close();
-            EditorPrefs.DeleteKey(TestPrefs);
-            ShapeChangerShortcutMemory.PrefsKey = ShapeChangerShortcutMemory.DefaultPrefsKey;
             Selection.objects = System.Array.Empty<Object>();
             Undo.ClearAll();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -80,9 +75,9 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
             Assert.AreEqual(2, changer.Shapes.Count);
             Assert.AreEqual(ShapeChangeType.Set, changer.Shapes[0].ChangeType);
             Assert.AreEqual(30, changer.Shapes[0].Value);
-            Assert.IsTrue(Row(new[] { skirt }, false, "Hip_OFF").configured);
+            Assert.IsTrue(Row(new[] { skirt }, "Hip_OFF").configured);
             // 片方だけに付いているなら、もう片方に足せる
-            Assert.IsFalse(Row(new[] { skirt, shoes }, false, "Hip_OFF").configured);
+            Assert.IsFalse(Row(new[] { skirt, shoes }, "Hip_OFF").configured);
         }
 
         [Test]
@@ -96,37 +91,15 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
         }
 
         [Test]
-        public void LastKeysAreRememberedSeparatelyForShoes()
+        public void NothingIsCheckedAndLikelyKeysComeFirst()
         {
-            ShapeChangerShortcutMemory.Remember(false, new[] { Hide("hip_off") });
-            ShapeChangerShortcutMemory.Remember(true, new[] { Set("Foot_HighHeel", 80) });
-
-            var first = ShapeChangerShortcutOperations.BuildRows(new[] { skirt }, body, false)[0];
-            Assert.AreEqual("Hip_OFF", first.setting.name);
-            Assert.IsTrue(first.selected);
-            Assert.IsFalse(Row(new[] { skirt }, false, "Foot_HighHeel").selected);
-
-            first = ShapeChangerShortcutOperations.BuildRows(new[] { shoes }, body, true)[0];
-            Assert.AreEqual("Foot_HighHeel", first.setting.name);
-            Assert.AreEqual(80, first.setting.value);
-            Assert.IsTrue(first.selected);
-            Assert.IsFalse(Row(new[] { shoes }, true, "Hip_OFF").selected);
-
-            // もっと前に使ったキーは、上に並ぶだけでチェックは付かない
-            ShapeChangerShortcutMemory.Remember(false, new[] { Set("Breast_big", 50) });
-            var rows = ShapeChangerShortcutOperations.BuildRows(new[] { skirt }, body, false);
-            Assert.AreEqual(new[] { "Breast_big", "Hip_OFF", "Foot_HighHeel" }, rows.Select(r => r.setting.name));
-            Assert.AreEqual(new[] { true, false, false }, rows.Select(r => r.selected));
-        }
-
-        [Test]
-        public void FirstUseChecksNothingAndPicksTypeFromName()
-        {
-            var rows = ShapeChangerShortcutOperations.BuildRows(new[] { skirt }, body, false);
+            Apply(new[] { skirt }, Hide("Hip_OFF"));
+            // 一度使ったあとも、チェックは付かない
+            var rows = ShapeChangerShortcutOperations.BuildRows(new[] { shoes }, body);
             Assert.IsFalse(rows.Any(r => r.selected));
-            Assert.AreEqual("Hip_OFF", rows[0].setting.name);
-            Assert.AreEqual(ShapeChangeType.Delete, rows[0].setting.type);
-            Assert.AreEqual(ShapeChangeType.Set, rows.Single(r => r.setting.name == "Foot_HighHeel").setting.type);
+            Assert.AreEqual(new[] { "Hip_OFF", "Foot_HighHeel", "Breast_big" }, rows.Select(r => r.setting.name));
+            Assert.AreEqual(new[] { ShapeChangeType.Delete, ShapeChangeType.Set, ShapeChangeType.Set }, rows.Select(r => r.setting.type));
+            Assert.IsTrue(rows.All(r => r.setting.value == 100));
         }
 
         [TestCase("Hip_OFF", true)]
@@ -136,20 +109,6 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
         [TestCase("Foot_HighHeel", false)]
         public void HideNames(string name, bool expected) =>
             Assert.AreEqual(expected, ShapeChangerShortcutOperations.LooksLikeHide(name));
-
-        [TestCase("Mesh", new[] { "Foot.L", "Toe.L" }, true)]
-        [TestCase("Mesh", new[] { "LowerLeg.L", "Foot.L" }, true)]
-        [TestCase("Mesh", new[] { "Hips", "UpperLeg.L", "Foot.L" }, false)]
-        [TestCase("Socks", new[] { "Foot.L" }, false)]
-        [TestCase("Boots", new string[0], true)]
-        [TestCase("Skirt", new string[0], false)]
-        public void ShoesAreGuessed(string name, string[] bones, bool expected)
-        {
-            var clothes = Child(avatar, name);
-            var renderer = clothes.AddComponent<SkinnedMeshRenderer>();
-            renderer.bones = bones.Select(b => Child(avatar, b).transform).ToArray();
-            Assert.AreEqual(expected, ShapeChangerShortcutOperations.LooksLikeShoes(clothes));
-        }
 
         [Test]
         public void UnusableSelectionsAreExplained()
@@ -166,8 +125,8 @@ namespace Kakinatsu.ShapeChangerShortcut.Tests
         private int Apply(GameObject[] targets, params ShapeSetting[] settings) =>
             ShapeChangerShortcutOperations.Apply(targets, body, settings);
 
-        private ShapeRow Row(GameObject[] targets, bool forShoes, string name) =>
-            ShapeChangerShortcutOperations.BuildRows(targets, body, forShoes).Single(r => r.setting.name == name);
+        private ShapeRow Row(GameObject[] targets, string name) =>
+            ShapeChangerShortcutOperations.BuildRows(targets, body).Single(r => r.setting.name == name);
 
         private static ShapeSetting Hide(string name) => new ShapeSetting { name = name, type = ShapeChangeType.Delete };
 

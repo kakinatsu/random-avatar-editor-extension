@@ -19,13 +19,8 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
 
     internal static class ShapeChangerShortcutOperations
     {
-        private static readonly string[] ShoeWords =
-            { "shoe", "boot", "heel", "sneaker", "sandal", "loafer", "pumps", "slipper", "靴", "シューズ", "ブーツ", "ヒール", "スニーカー", "サンダル", "ローファー", "パンプス" };
-        private static readonly string[] SockWords =
-            { "sock", "stocking", "tights", "kneehigh", "ソックス", "靴下", "ストッキング", "タイツ", "ニーハイ" };
-        private static readonly string[] FootBones = { "foot", "toe", "ankle" };
-        private static readonly string[] UpperBones = { "hip", "pelvis", "spine", "chest", "upperleg", "upleg", "thigh" };
         private static readonly string[] HideWords = { "hide", "delete", "remove", "shrink", "kill", "非表示", "消", "シュリンク" };
+        private static readonly string[] HeelWords = { "heel", "ヒール" };
 
         /// <summary>選んだものが使えるかを調べ、使えない理由を返す。使えるならnull。</summary>
         internal static string FindAvatar(IReadOnlyList<GameObject> targets, out Transform avatar)
@@ -61,52 +56,22 @@ namespace Kakinatsu.ShapeChangerShortcut.Editor
             return null;
         }
 
-        /// <summary>靴らしいかを、名前と付いている骨から推測する。外れることがあるので、画面で直せるようにする。</summary>
-        internal static bool LooksLikeShoes(GameObject target)
-        {
-            if (ContainsAny(target.name, SockWords)) return false;
-            if (ContainsAny(target.name, ShoeWords)) return true;
-            var renderers = target.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            return renderers.Length != 0 && renderers.All(r =>
-            {
-                if (ContainsAny(r.name, SockWords)) return false;
-                if (ContainsAny(r.name, ShoeWords)) return true;
-                var bones = r.bones.Where(b => b).Select(b => b.name).ToArray();
-                return bones.Any(b => ContainsAny(b, FootBones)) && !bones.Any(b => ContainsAny(b, UpperBones));
-            });
-        }
-
         /// <summary>中の服を1つだけ消しても素体が戻らない、衣装のルートのようなものか。</summary>
         internal static bool HoldsSeveralClothes(GameObject target) =>
             !target.GetComponent<Renderer>() && target.GetComponentsInChildren<Renderer>(true).Length > 1;
 
-        internal static List<ShapeRow> BuildRows(IReadOnlyList<GameObject> targets, SkinnedMeshRenderer body, bool forShoes)
+        /// <summary>素体のシェイプキーの一覧を作る。服に合わせるときに使いそうな名前を上に並べる。</summary>
+        internal static List<ShapeRow> BuildRows(IReadOnlyList<GameObject> targets, SkinnedMeshRenderer body)
         {
             var mesh = body.sharedMesh;
-            var remembered = ShapeChangerShortcutMemory.Load().Get(forShoes);
-            return Enumerable.Range(0, mesh.blendShapeCount).Select(mesh.GetBlendShapeName).Distinct().Select(name =>
+            return Enumerable.Range(0, mesh.blendShapeCount).Select(mesh.GetBlendShapeName).Distinct()
+                .OrderBy(name => LooksLikeHide(name) || ContainsAny(name, HeelWords) ? 0 : 1)
+                .Select(name => new ShapeRow
                 {
-                    var index = remembered.FindIndex(s => string.Equals(s.name, name, StringComparison.OrdinalIgnoreCase));
-                    var used = index < 0 ? null : remembered[index];
-                    var hides = LooksLikeHide(name);
-                    var configured = targets.All(t => FindShape(t, body.gameObject, name) != null);
-                    var row = new ShapeRow
-                    {
-                        setting = new ShapeSetting
-                        {
-                            name = name,
-                            type = used?.type ?? (hides ? ShapeChangeType.Delete : ShapeChangeType.Set),
-                            value = used?.value ?? 100,
-                        },
-                        selected = used != null && used.last && !configured,
-                        configured = configured,
-                    };
-                    // 前回使ったキー、前に使ったキー、よく使いそうなキー、残りの順
-                    var likely = forShoes ? ContainsAny(name, new[] { "heel", "ヒール" }) : hides;
-                    var order = index >= 0 ? index : remembered.Count + (likely ? 0 : 1);
-                    return (row, order);
+                    setting = new ShapeSetting { name = name, type = LooksLikeHide(name) ? ShapeChangeType.Delete : ShapeChangeType.Set },
+                    configured = targets.All(t => FindShape(t, body.gameObject, name) != null),
                 })
-                .OrderBy(x => x.order).Select(x => x.row).ToList();
+                .ToList();
         }
 
         /// <summary>選んだ服に足りないキーだけを足す。すでにある設定は変えない。足したキーの数を返す。</summary>

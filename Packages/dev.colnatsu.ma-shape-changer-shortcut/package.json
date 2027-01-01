@@ -1,7 +1,7 @@
 {
   "name": "dev.colnatsu.ma-shape-changer-shortcut",
   "displayName": "MA Shape Changer ショートカット",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "unity": "2022.3",
   "description": "Modular Avatarの「MA Shape Changer」を、右クリックから手早く付けるためのショートカットです。",
   "author": {
